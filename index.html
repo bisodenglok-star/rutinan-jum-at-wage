@@ -5,10 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#065f46" />
     <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/jpeg" href="/IMG-20261218-WA0054.jpg" />
+    <link rel="apple-touch-icon" href="/IMG-20261218-WA0054.jpg" />
     <title>Rutinan Alumni Pengurus PPHM</title>
   </head>
   <body class="bg-stone-50 text-stone-900">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js").catch(() => {});
+        });
+      }
+    </script>
   </body>
 </html>
