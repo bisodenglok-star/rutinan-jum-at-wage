@@ -327,7 +327,7 @@ function TabPersonalia({ personalia }: { personalia: any[] }) {
 
             {p.no_wa && (
               <a
-                href={`https://wa.me{formatWa(p.no_wa)}`}
+                href={"https://wa.me" + formatWa(p.no_wa)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="shrink-0 flex flex-col items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2.5 rounded-xl text-xs font-semibold gap-1 shadow-sm"
