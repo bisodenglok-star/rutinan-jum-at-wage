@@ -208,12 +208,7 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
           </div>
         </div>
 
-        <a
-          href={pertemuan.link_maps || "#"}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block bg-peta-motif p-5 text-white relative group overflow-hidden"
-        >
+              <div className="bg-peta-motif p-5 text-white relative overflow-hidden">
           <div className="relative z-10 flex items-center justify-between gap-4">
             <div className="space-y-1.5 flex-1">
               <span className="inline-flex items-center gap-1 text-[11px] bg-amber-400 text-stone-950 font-bold px-2.5 py-0.5 rounded-full">
@@ -221,22 +216,24 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
               </span>
               <h3 className="text-lg font-bold leading-snug">{pertemuan.tuan_rumah}</h3>
               <p className="text-emerald-100 text-xs leading-relaxed">{pertemuan.alamat}</p>
-              <div className="pt-2">
-                <span className="inline-flex items-center gap-1.5 bg-white text-emerald-900 font-semibold text-xs px-3.5 py-2 rounded-xl shadow group-hover:bg-amber-300 transition">
-                  <Navigation className="w-3.5 h-3.5 fill-emerald-900" />
-                  Buka Petunjuk Arah (Google Maps)
-                </span>
-              </div>
             </div>
 
-            <div className="shrink-0 relative flex items-center justify-center w-20 h-20 rounded-2xl bg-emerald-800/80 border border-emerald-500/40 shadow-inner">
-              <div className="absolute -top-2 -right-2 bg-rose-500 text-white p-1.5 rounded-full shadow-md animate-bounce">
-                <MapPin className="w-4 h-4" />
+            <a
+              href={pertemuan.link_maps || "#"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 relative flex flex-col items-center justify-center w-24 h-24 rounded-2xl bg-emerald-800/95 hover:bg-emerald-700 border-2 border-amber-400/80 shadow-lg transition active:scale-95"
+            >
+              <div className="absolute -top-2.5 -right-2.5 bg-rose-500 text-white p-1.5 rounded-full shadow-md animate-bounce">
+                <MapPin className="w-3.5 h-3.5" />
               </div>
-              <Home className="w-10 h-10 text-amber-300" />
-            </div>
+              <Home className="w-9 h-9 text-amber-300" />
+              <span className="text-[11px] font-bold text-white mt-1 tracking-tight">
+                Map Lokasi
+              </span>
+            </a>
           </div>
-        </a>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
@@ -250,7 +247,10 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
             <p className="text-[11px] font-semibold uppercase text-emerald-700">
               1. Al-Hujaj Al-Qath'iyyah
             </p>
-            <p className="text-sm font-medium text-stone-900 mt-1">
+            <p
+              dir="auto"
+              className="text-base font-bold text-stone-900 mt-1.5 leading-relaxed"
+            >
               {pertemuan.maqro_hujaj || "-"}
             </p>
           </div>
@@ -259,7 +259,10 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
             <p className="text-[11px] font-semibold uppercase text-amber-800">
               2. Fathul Qorib
             </p>
-            <p className="text-sm font-medium text-stone-900 mt-1">
+            <p
+              dir="auto"
+              className="text-base font-bold text-stone-900 mt-1.5 leading-relaxed"
+            >
               {pertemuan.maqro_fathul_qorib || "-"}
             </p>
           </div>
