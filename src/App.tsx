@@ -24,6 +24,21 @@ import {
   ChevronUp,
   LogOut,
 } from "lucide-react";
+function formatTanggalJawa(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const tgl = new Date(Date.UTC(y, m - 1, d));
+  const hariList = ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jum'at", "Sabtu"];
+  const pasaranList = ["Legi", "Pahing", "Pon", "Wage", "Kliwon"];
+  const bulanList = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
+  const refUtc = Date.UTC(1970, 0, 1); // 1 Jan 1970 = Kamis Wage (index pasaran 3)
+  const selisihHari = Math.floor((tgl.getTime() - refUtc) / 86400000);
+  const hari = hariList[tgl.getUTCDay()];
+  const pasaran = pasaranList[(((selisihHari + 3) % 5) + 5) % 5];
+  return `${hari} ${pasaran}, ${d} ${bulanList[m - 1]} ${y}`;
+}
 
 type TabType = "utama" | "personalia" | "riwayat" | "admin";
 
@@ -718,15 +733,22 @@ function AdminJadwal({ pertemuanAktif }: { pertemuanAktif: any }) {
       )}
 
       <form onSubmit={handleSimpan} className="space-y-3">
-        <div>
-          <label className="text-xs font-semibold text-stone-700">Hari & Tanggal</label>
+                <div>
+          <label className="text-xs font-semibold text-stone-700">Pilih Tanggal Pertemuan</label>
+          <input
+            type="date"
+            onChange={(e) => {
+              if (e.target.value) setTanggal(formatTanggalJawa(e.target.value));
+            }}
+            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl bg-stone-50"
+          />
           <input
             type="text"
             required
-            placeholder="Contoh: Jum'at Wage, 22 Januari 2027"
+            readOnly
+            placeholder="Otomatis terisi Hari Pasaran & Tanggal..."
             value={tanggal}
-            onChange={(e) => setTanggal(e.target.value)}
-            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+            className="w-full mt-2 px-3 py-2 text-sm font-semibold text-emerald-900 bg-emerald-50/70 border border-emerald-200 rounded-xl"
           />
         </div>
 
