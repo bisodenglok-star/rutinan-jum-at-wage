@@ -447,7 +447,7 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
         <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
           <BookOpen className="w-4 h-4 text-emerald-600" />
-          <span>Maqro' Terakhir</span>
+          <span>Maqro' yang Akan Dibaca (Mulai Bacaan)</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -637,11 +637,11 @@ function DetailRiwayatHadir({ pertemuan }: { pertemuan: any }) {
     <div className="px-4 pb-4 pt-2 border-t border-stone-100 bg-stone-50/60 space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         <div className="bg-white p-2.5 rounded-xl border border-stone-200">
-          <span className="text-stone-500 block">Maqro' Al-Hujaj:</span>
+          <span className="text-stone-500 block">Maqro' yang Dibaca (Al-Hujaj):</span>
           <b className="text-stone-800">{pertemuan.maqro_hujaj || "-"}</b>
         </div>
         <div className="bg-white p-2.5 rounded-xl border border-stone-200">
-          <span className="text-stone-500 block">Maqro' Fathul Qorib:</span>
+          <span className="text-stone-500 block">Maqro' yang Dibaca (Fathul Qorib):</span>
           <b className="text-stone-800">{pertemuan.maqro_fathul_qorib || "-"}</b>
         </div>
       </div>
@@ -1129,11 +1129,11 @@ function AdminJadwal({ semuaPertemuan }: { semuaPertemuan: any[] }) {
 
           <div>
             <label className="text-xs font-semibold text-stone-700">
-              Maqro' Kitab Al-Hujaj Al-Qath'iyyah
+              Maqro' yang Akan Dibaca (Kitab Al-Hujaj Al-Qath'iyyah)
             </label>
             <input
               type="text"
-              placeholder="Bab / Halaman terakhir..."
+              placeholder="Mulai Bab / Halaman..."
               value={maqroHujaj}
               onChange={(e) => setMaqroHujaj(e.target.value)}
               className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
@@ -1142,11 +1142,11 @@ function AdminJadwal({ semuaPertemuan }: { semuaPertemuan: any[] }) {
 
           <div>
             <label className="text-xs font-semibold text-stone-700">
-              Maqro' Kitab Fathul Qorib
+              Maqro' yang Akan Dibaca (Kitab Fathul Qorib)
             </label>
             <input
               type="text"
-              placeholder="Bab / Halaman terakhir..."
+              placeholder="Mulai Bab / Halaman..."
               value={maqroFathul}
               onChange={(e) => setMaqroFathul(e.target.value)}
               className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
