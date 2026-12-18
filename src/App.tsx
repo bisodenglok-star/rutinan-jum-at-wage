@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../convex/_generated/api";
 import { Id } from "../convex/_generated/dataModel";
@@ -42,11 +42,97 @@ function formatTanggalJawa(isoDate: string): string {
 
 type TabType = "utama" | "personalia" | "riwayat" | "admin";
 
+type PendingAbsen = {
+  pertemuan_id: Id<"pertemuan">;
+  personalia_id: Id<"personalia">;
+};
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>("utama");
-   const [isAdmin, setIsAdmin] = useState(() => {
+  const [isAdmin, setIsAdmin] = useState(() => {
     return localStorage.getItem("pphm_admin_login") === "true";
   });
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const [cachedData, setCachedData] = useState<any>(() => {
+    try {
+      const saved = localStorage.getItem("pphm_cache_utama");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [pendingQueue, setPendingQueue] = useState<PendingAbsen[]>(() => {
+    try {
+      const saved = localStorage.getItem("pphm_pending_absen");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const serverData = useQuery(api.rutinan.getDataUtama);
+  const toggleHadirMutation = useMutation(api.rutinan.toggleKehadiran);
+
+  // Simpan cache data terbaru ke localStorage setiap kali online & menerima data
+  useEffect(() => {
+    if (serverData !== undefined) {
+      setCachedData(serverData);
+      try {
+        localStorage.setItem("pphm_cache_utama", JSON.stringify(serverData));
+      } catch {}
+    }
+  }, [serverData]);
+
+  // Pantau status koneksi internet (Online / Offline)
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  // Simpan antrean offline ke localStorage
+  const updateQueue = (newQueue: PendingAbsen[]) => {
+    setPendingQueue(newQueue);
+    try {
+      localStorage.setItem("pphm_pending_absen", JSON.stringify(newQueue));
+    } catch {}
+  };
+
+  // Sinkronisasi otomatis saat kembali online
+  useEffect(() => {
+    if (!isOnline || pendingQueue.length === 0 || isSyncing) return;
+
+    let cancelled = false;
+    const syncNow = async () => {
+      setIsSyncing(true);
+      const sisa = [...pendingQueue];
+      while (sisa.length > 0 && navigator.onLine && !cancelled) {
+        const item = sisa[0];
+        try {
+          await toggleHadirMutation({
+            pertemuan_id: item.pertemuan_id,
+            personalia_id: item.personalia_id,
+          });
+          sisa.shift();
+          updateQueue([...sisa]);
+        } catch {
+          break;
+        }
+      }
+      if (!cancelled) setIsSyncing(false);
+    };
+
+    syncNow();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOnline, pendingQueue.length]);
 
   const handleSetAdmin = (status: boolean) => {
     if (status) {
@@ -57,9 +143,39 @@ export default function App() {
     setIsAdmin(status);
   };
 
-  const data = useQuery(api.rutinan.getDataUtama);
+  // Fungsi klik absen (langsung jalan baik online maupun offline)
+  const handleToggleHadir = async (
+    pertemuanId: Id<"pertemuan">,
+    personaliaId: Id<"personalia">
+  ) => {
+    if (isOnline && pendingQueue.length === 0) {
+      try {
+        await toggleHadirMutation({
+          pertemuan_id: pertemuanId,
+          personalia_id: personaliaId,
+        });
+        return;
+      } catch {
+        // Jika gagal karena sinyal putus mendadak, lanjut masuk antrean offline
+      }
+    }
 
-  if (data === undefined) {
+    // Jika antrean sudah punya item sama yang belum terkirim, batalkan (toggle balik)
+    const idxAda = pendingQueue.findIndex(
+      (q) => q.pertemuan_id === pertemuanId && q.personalia_id === personaliaId
+    );
+    if (idxAda !== -1) {
+      const baru = [...pendingQueue];
+      baru.splice(idxAda, 1);
+      updateQueue(baru);
+    } else {
+      updateQueue([...pendingQueue, { pertemuan_id: pertemuanId, personalia_id: personaliaId }]);
+    }
+  };
+
+  const activeData = serverData !== undefined ? serverData : cachedData;
+
+  if (!activeData) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-stone-50 text-emerald-800 p-6">
         <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-3"></div>
@@ -68,17 +184,60 @@ export default function App() {
     );
   }
 
-  const { pertemuanAktif, riwayatPertemuan, personalia, hadirAktifIds } = data;
-  const anggotaHadirAktif = personalia.filter((p) => hadirAktifIds.includes(p._id));
+  const { pertemuanAktif, riwayatPertemuan, personalia, hadirAktifIds } = activeData;
+
+  // Gabungkan daftar hadir dari server dengan antrean offline yang sedang menunggu sinyal
+  const efektifHadirSet = new Set<string>(hadirAktifIds || []);
+  if (pertemuanAktif) {
+    for (const q of pendingQueue) {
+      if (q.pertemuan_id === pertemuanAktif._id) {
+        if (efektifHadirSet.has(q.personalia_id)) {
+          efektifHadirSet.delete(q.personalia_id);
+        } else {
+          efektifHadirSet.add(q.personalia_id);
+        }
+      }
+    }
+  }
+  const efektifHadirIds = Array.from(efektifHadirSet);
+  const anggotaHadirAktif = personalia.filter((p: any) => efektifHadirIds.includes(p._id));
 
   return (
     <div className="min-h-screen bg-stone-100 pb-24 max-w-2xl mx-auto shadow-sm">
       <header className="bg-emerald-900 text-white px-5 pt-6 pb-7 rounded-b-3xl shadow-md">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="inline-block text-[11px] font-semibold tracking-wider uppercase bg-emerald-800 text-emerald-200 px-2.5 py-0.5 rounded-full mb-1.5">
-              Selapanan Jum'at Wage
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+              <span className="inline-block text-[11px] font-semibold tracking-wider uppercase bg-emerald-800 text-emerald-200 px-2.5 py-0.5 rounded-full">
+                Selapanan Jum'at Wage
+              </span>
+
+              {/* INDIKATOR ONLINE / OFFLINE */}
+              <span
+                className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                  isOnline
+                    ? "bg-emerald-950/70 text-emerald-300 border border-emerald-600/50"
+                    : "bg-rose-600 text-white animate-pulse"
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    isOnline ? "bg-emerald-400" : "bg-white"
+                  }`}
+                />
+                {isOnline ? "Online" : "Offline"}
+              </span>
+
+              {/* INDIKATOR ANTREAN SINKRON */}
+              {pendingQueue.length > 0 && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-400 text-stone-950 px-2.5 py-0.5 rounded-full">
+                  {isSyncing
+                    ? `Menyinkronkan (${pendingQueue.length})...`
+                    : `Antrean Offline: ${pendingQueue.length}`}
+                </span>
+              )}
+            </div>
+
             <h1 className="text-xl font-bold leading-snug">
               Rutinan Alumni Pengurus
             </h1>
@@ -88,7 +247,7 @@ export default function App() {
           </div>
           <button
             onClick={() => setActiveTab("admin")}
-            className={`p-2.5 rounded-xl border transition ${
+            className={`p-2.5 rounded-xl border transition shrink-0 ${
               isAdmin
                 ? "bg-amber-500 border-amber-400 text-stone-950"
                 : "bg-emerald-800/80 border-emerald-700 text-emerald-100 hover:bg-emerald-700"
@@ -117,15 +276,15 @@ export default function App() {
         )}
 
         {activeTab === "admin" && (
-                           <TabAdmin
-         isAdmin={isAdmin}
-         setIsAdmin={handleSetAdmin}
-         pertemuanAktif={pertemuanAktif}
-         riwayatPertemuan={riwayatPertemuan}
-         personalia={personalia}
-         hadirAktifIds={hadirAktifIds}
-       />
-
+          <TabAdmin
+            isAdmin={isAdmin}
+            setIsAdmin={handleSetAdmin}
+            pertemuanAktif={pertemuanAktif}
+            riwayatPertemuan={riwayatPertemuan}
+            personalia={personalia}
+            hadirIds={efektifHadirIds}
+            onToggleHadir={handleToggleHadir}
+          />
         )}
       </main>
 
@@ -471,14 +630,16 @@ function TabAdmin({
   pertemuanAktif,
   riwayatPertemuan,
   personalia,
-  hadirAktifIds,
+  hadirIds,
+  onToggleHadir,
 }: {
   isAdmin: boolean;
   setIsAdmin: (v: boolean) => void;
   pertemuanAktif: any;
   riwayatPertemuan: any[];
   personalia: any[];
-  hadirAktifIds: string[];
+  hadirIds: string[];
+  onToggleHadir: (pertemuanId: Id<"pertemuan">, personaliaId: Id<"personalia">) => void;
 }) {
 
   const [username, setUsername] = useState("");
@@ -584,13 +745,14 @@ function TabAdmin({
         </button>
       </div>
 
-      {subTab === "absen" && (
-        <AdminAbsensi
-          pertemuanAktif={pertemuanAktif}
-          personalia={personalia}
-          hadirAktifIds={hadirAktifIds}
-        />
-      )}
+        {subTab === "absen" && (
+     <AdminAbsensi
+       pertemuanAktif={pertemuanAktif}
+       personalia={personalia}
+       hadirIds={hadirIds}
+       onToggleHadir={onToggleHadir}
+     />
+   )}
 
      {subTab === "jadwal" && (
   <AdminJadwal
@@ -609,14 +771,15 @@ function TabAdmin({
 function AdminAbsensi({
   pertemuanAktif,
   personalia,
-  hadirAktifIds,
+  hadirIds,
+  onToggleHadir,
 }: {
   pertemuanAktif: any;
   personalia: any[];
-  hadirAktifIds: string[];
+  hadirIds: string[];
+  onToggleHadir: (pertemuanId: Id<"pertemuan">, personaliaId: Id<"personalia">) => void;
 }) {
   const [cari, setCari] = useState("");
-  const toggleHadir = useMutation(api.rutinan.toggleKehadiran);
 
   if (!pertemuanAktif) {
     return (
@@ -638,7 +801,7 @@ function AdminAbsensi({
           <h3 className="font-bold text-sm text-stone-900">{pertemuanAktif.tuan_rumah}</h3>
         </div>
         <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
-          Hadir: {hadirAktifIds.length}
+          Hadir: {hadirIds.length}
         </span>
       </div>
 
@@ -652,16 +815,11 @@ function AdminAbsensi({
 
       <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
         {filtered.map((p) => {
-          const sudahHadir = hadirAktifIds.includes(p._id);
+          const sudahHadir = hadirIds.includes(p._id);
           return (
             <button
               key={p._id}
-              onClick={() =>
-                toggleHadir({
-                  pertemuan_id: pertemuanAktif._id,
-                  personalia_id: p._id,
-                })
-              }
+              onClick={() => onToggleHadir(pertemuanAktif._id, p._id)}
               className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition ${
                 sudahHadir
                   ? "bg-emerald-50 border-emerald-400 text-emerald-950"
@@ -684,6 +842,7 @@ function AdminAbsensi({
     </div>
   );
 }
+
 function AdminJadwal({ semuaPertemuan }: { semuaPertemuan: any[] }) {
   const simpanPertemuan = useMutation(api.rutinan.simpanPertemuan);
   const hapusPertemuan = useMutation(api.rutinan.hapusPertemuan);
