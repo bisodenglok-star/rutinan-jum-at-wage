@@ -192,3 +192,32 @@ export const importBanyakPersonalia = mutation({
     return masuk;
   },
 });
+export const importBanyakPersonalia = mutation({
+  args: {
+    daftar: v.array(
+      v.object({
+        nama: v.string(),
+        alamat: v.string(),
+      })
+    ),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.query("personalia").collect();
+    const namaSudahAda = new Set(existing.map((e) => e.nama.toLowerCase().trim()));
+
+    let masuk = 0;
+    for (const item of args.daftar) {
+      if (!namaSudahAda.has(item.nama.toLowerCase().trim())) {
+        await ctx.db.insert("personalia", {
+          nama: item.nama,
+          alamat: item.alamat,
+          lulus_mhm: "",
+          tahun_pulang: "",
+          no_wa: "",
+        });
+        masuk++;
+      }
+    }
+    return masuk;
+  },
+});
