@@ -1,0 +1,945 @@
+import React, { useState } from "react";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "../convex/_generated/api";
+import { Id } from "../convex/_generated/dataModel";
+import {
+  Calendar,
+  MapPin,
+  BookOpen,
+  Users,
+  History,
+  Lock,
+  Unlock,
+  CheckCircle2,
+  Circle,
+  Phone,
+  Search,
+  Navigation,
+  Home,
+  Plus,
+  Trash2,
+  Edit3,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  LogOut,
+} from "lucide-react";
+
+type TabType = "utama" | "personalia" | "riwayat" | "admin";
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<TabType>("utama");
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const data = useQuery(api.rutinan.getDataUtama);
+
+  if (data === undefined) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-stone-50 text-emerald-800 p-6">
+        <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p className="font-medium text-sm">Memuat Data Rutinan PPHM...</p>
+      </div>
+    );
+  }
+
+  const { pertemuanAktif, riwayatPertemuan, personalia, hadirAktifIds } = data;
+  const anggotaHadirAktif = personalia.filter((p) => hadirAktifIds.includes(p._id));
+
+  return (
+    <div className="min-h-screen bg-stone-100 pb-24 max-w-2xl mx-auto shadow-sm">
+      <header className="bg-emerald-900 text-white px-5 pt-6 pb-7 rounded-b-3xl shadow-md">
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="inline-block text-[11px] font-semibold tracking-wider uppercase bg-emerald-800 text-emerald-200 px-2.5 py-0.5 rounded-full mb-1.5">
+              Selapanan Jum'at Wage
+            </span>
+            <h1 className="text-xl font-bold leading-snug">
+              Rutinan Alumni Pengurus
+            </h1>
+            <p className="text-emerald-200 text-xs mt-0.5">
+              PPHM Asrama TK Al-Qur'an Sunan Giri Ngunut
+            </p>
+          </div>
+          <button
+            onClick={() => setActiveTab("admin")}
+            className={`p-2.5 rounded-xl border transition ${
+              isAdmin
+                ? "bg-amber-500 border-amber-400 text-stone-950"
+                : "bg-emerald-800/80 border-emerald-700 text-emerald-100 hover:bg-emerald-700"
+            }`}
+            title="Panel Admin"
+          >
+            {isAdmin ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
+          </button>
+        </div>
+      </header>
+
+      <main className="px-4 -mt-4 space-y-4">
+        {activeTab === "utama" && (
+          <TabUtama
+            pertemuan={pertemuanAktif}
+            anggotaHadir={anggotaHadirAktif}
+          />
+        )}
+
+        {activeTab === "personalia" && (
+          <TabPersonalia personalia={personalia} />
+        )}
+
+        {activeTab === "riwayat" && (
+          <TabRiwayat riwayat={riwayatPertemuan} />
+        )}
+
+        {activeTab === "admin" && (
+          <TabAdmin
+            isAdmin={isAdmin}
+            setIsAdmin={setIsAdmin}
+            pertemuanAktif={pertemuanAktif}
+            personalia={personalia}
+            hadirAktifIds={hadirAktifIds}
+          />
+        )}
+      </main>
+
+      <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto bg-white border-t border-stone-200 px-2 py-2 flex justify-around items-center z-40 shadow-lg">
+        <NavBtn
+          active={activeTab === "utama"}
+          onClick={() => setActiveTab("utama")}
+          icon={<Home className="w-5 h-5" />}
+          label="Rutinan"
+        />
+        <NavBtn
+          active={activeTab === "personalia"}
+          onClick={() => setActiveTab("personalia")}
+          icon={<Users className="w-5 h-5" />}
+          label="Personalia"
+        />
+        <NavBtn
+          active={activeTab === "riwayat"}
+          onClick={() => setActiveTab("riwayat")}
+          icon={<History className="w-5 h-5" />}
+          label="Riwayat"
+        />
+        <NavBtn
+          active={activeTab === "admin"}
+          onClick={() => setActiveTab("admin")}
+          icon={isAdmin ? <Unlock className="w-5 h-5 text-amber-600" /> : <Lock className="w-5 h-5" />}
+          label="Admin"
+        />
+      </nav>
+    </div>
+  );
+}
+
+function NavBtn({
+  active,
+  onClick,
+  icon,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition ${
+        active ? "text-emerald-800 bg-emerald-50 font-semibold" : "text-stone-500 hover:text-stone-800"
+      }`}
+    >
+      {icon}
+      <span className="text-[11px]">{label}</span>
+    </button>
+  );
+}
+function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: any[] }) {
+  if (!pertemuan) {
+    return (
+      <div className="bg-white rounded-2xl p-6 text-center shadow-sm border border-stone-200">
+        <p className="text-stone-600 text-sm">
+          Belum ada jadwal pertemuan aktif. Silakan masuk ke menu <b>Admin</b> untuk membuat jadwal pertama.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-stone-200">
+        <div className="p-4 border-b border-stone-100">
+          <div className="flex items-center gap-2 text-emerald-700 font-semibold text-xs uppercase tracking-wide mb-1">
+            <Calendar className="w-4 h-4" />
+            <span>Jadwal Pertemuan</span>
+          </div>
+          <h2 className="text-lg font-bold text-stone-900">{pertemuan.tanggal}</h2>
+          <div className="flex items-center gap-1.5 text-stone-600 text-sm mt-1">
+            <Clock className="w-4 h-4 text-emerald-600" />
+            <span>Pukul {pertemuan.waktu}</span>
+          </div>
+        </div>
+
+        <a
+          href={pertemuan.link_maps || "#"}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block bg-peta-motif p-5 text-white relative group overflow-hidden"
+        >
+          <div className="relative z-10 flex items-center justify-between gap-4">
+            <div className="space-y-1.5 flex-1">
+              <span className="inline-flex items-center gap-1 text-[11px] bg-amber-400 text-stone-950 font-bold px-2.5 py-0.5 rounded-full">
+                <MapPin className="w-3 h-3" /> Lokasi Tuan Rumah
+              </span>
+              <h3 className="text-lg font-bold leading-snug">{pertemuan.tuan_rumah}</h3>
+              <p className="text-emerald-100 text-xs leading-relaxed">{pertemuan.alamat}</p>
+              <div className="pt-2">
+                <span className="inline-flex items-center gap-1.5 bg-white text-emerald-900 font-semibold text-xs px-3.5 py-2 rounded-xl shadow group-hover:bg-amber-300 transition">
+                  <Navigation className="w-3.5 h-3.5 fill-emerald-900" />
+                  Buka Petunjuk Arah (Google Maps)
+                </span>
+              </div>
+            </div>
+
+            <div className="shrink-0 relative flex items-center justify-center w-20 h-20 rounded-2xl bg-emerald-800/80 border border-emerald-500/40 shadow-inner">
+              <div className="absolute -top-2 -right-2 bg-rose-500 text-white p-1.5 rounded-full shadow-md animate-bounce">
+                <MapPin className="w-4 h-4" />
+              </div>
+              <Home className="w-10 h-10 text-amber-300" />
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
+        <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+          <BookOpen className="w-4 h-4 text-emerald-600" />
+          <span>Maqro' Terakhir</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+            <p className="text-[11px] font-semibold uppercase text-emerald-700">
+              1. Al-Hujaj Al-Qath'iyyah
+            </p>
+            <p className="text-sm font-medium text-stone-900 mt-1">
+              {pertemuan.maqro_hujaj || "-"}
+            </p>
+          </div>
+
+          <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+            <p className="text-[11px] font-semibold uppercase text-amber-800">
+              2. Fathul Qorib
+            </p>
+            <p className="text-sm font-medium text-stone-900 mt-1">
+              {pertemuan.maqro_fathul_qorib || "-"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span>Sudah Hadir di Lokasi</span>
+          </div>
+          <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
+            {anggotaHadir.length} Orang
+          </span>
+        </div>
+
+        {anggotaHadir.length === 0 ? (
+          <p className="text-xs text-stone-500 text-center py-4 bg-stone-50 rounded-xl">
+            Belum ada yang dicentang hadir pada pertemuan ini.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {anggotaHadir.map((orang, idx) => (
+              <div
+                key={orang._id}
+                className="flex items-center justify-between bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/80"
+              >
+                <span className="text-xs font-semibold text-stone-800">
+                  {idx + 1}. {orang.nama}
+                </span>
+                <span className="text-[11px] text-stone-500">{orang.alamat}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+function TabPersonalia({ personalia }: { personalia: any[] }) {
+  const [cari, setCari] = useState("");
+
+  const filtered = personalia.filter(
+    (p) =>
+      p.nama.toLowerCase().includes(cari.toLowerCase()) ||
+      p.alamat.toLowerCase().includes(cari.toLowerCase()) ||
+      p.tahun_pulang.toLowerCase().includes(cari.toLowerCase())
+  );
+
+  const formatWa = (no: string) => {
+    const bersih = no.replace(/\D/g, "");
+    if (bersih.startsWith("0")) return "62" + bersih.slice(1);
+    return bersih;
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="bg-white p-3 rounded-2xl shadow-sm border border-stone-200">
+        <div className="relative">
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-3" />
+          <input
+            type="text"
+            placeholder="Cari nama, alamat, atau tahun pulang..."
+            value={cari}
+            onChange={(e) => setCari(e.target.value)}
+            className="w-full pl-9 pr-3 py-2 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-emerald-600"
+          />
+        </div>
+        <p className="text-[11px] text-stone-500 mt-2 px-1">
+          Total Personalia: <b>{filtered.length}</b> alumni
+        </p>
+      </div>
+
+      <div className="space-y-2.5">
+        {filtered.map((p) => (
+          <div
+            key={p._id}
+            className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 flex items-center justify-between gap-3"
+          >
+            <div className="space-y-1">
+              <h3 className="font-bold text-stone-900 text-sm">{p.nama}</h3>
+              <p className="text-xs text-stone-600">{p.alamat}</p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <span className="text-[11px] bg-stone-100 text-stone-700 px-2 py-0.5 rounded-md">
+                  Lulus MHM: <b>{p.lulus_mhm || "-"}</b>
+                </span>
+                <span className="text-[11px] bg-stone-100 text-stone-700 px-2 py-0.5 rounded-md">
+                  Pulang: <b>{p.tahun_pulang || "-"}</b>
+                </span>
+              </div>
+            </div>
+
+            {p.no_wa && (
+              <a
+                href={`https://wa.me{formatWa(p.no_wa)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 flex flex-col items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2.5 rounded-xl text-xs font-semibold gap-1 shadow-sm"
+              >
+                <Phone className="w-4 h-4" />
+                <span>WA</span>
+              </a>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TabRiwayat({ riwayat }: { riwayat: any[] }) {
+  const [bukaId, setBukaId] = useState<Id<"pertemuan"> | null>(null);
+
+  if (riwayat.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl p-6 text-center shadow-sm border border-stone-200">
+        <p className="text-stone-500 text-sm">Belum ada arsip riwayat pertemuan sebelumnya.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {riwayat.map((item) => {
+        const isOpen = bukaId === item._id;
+        return (
+          <div
+            key={item._id}
+            className="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden"
+          >
+            <button
+              onClick={() => setBukaId(isOpen ? null : item._id)}
+              className="w-full p-4 text-left flex items-center justify-between gap-3 hover:bg-stone-50"
+            >
+              <div>
+                <p className="text-xs font-semibold text-emerald-700">{item.tanggal}</p>
+                <h3 className="font-bold text-stone-900 text-sm mt-0.5">
+                  Tempat: {item.tuan_rumah}
+                </h3>
+                <p className="text-xs text-stone-500 mt-0.5">{item.alamat}</p>
+              </div>
+              {isOpen ? (
+                <ChevronUp className="w-5 h-5 text-stone-400 shrink-0" />
+              ) : (
+                <ChevronDown className="w-5 h-5 text-stone-400 shrink-0" />
+              )}
+            </button>
+
+            {isOpen && <DetailRiwayatHadir pertemuan={item} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function DetailRiwayatHadir({ pertemuan }: { pertemuan: any }) {
+  const daftarHadir = useQuery(api.rutinan.getHadirByPertemuan, {
+    pertemuan_id: pertemuan._id,
+  });
+
+  return (
+    <div className="px-4 pb-4 pt-2 border-t border-stone-100 bg-stone-50/60 space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div className="bg-white p-2.5 rounded-xl border border-stone-200">
+          <span className="text-stone-500 block">Maqro' Al-Hujaj:</span>
+          <b className="text-stone-800">{pertemuan.maqro_hujaj || "-"}</b>
+        </div>
+        <div className="bg-white p-2.5 rounded-xl border border-stone-200">
+          <span className="text-stone-500 block">Maqro' Fathul Qorib:</span>
+          <b className="text-stone-800">{pertemuan.maqro_fathul_qorib || "-"}</b>
+        </div>
+      </div>
+
+      <div>
+        <p className="text-xs font-bold text-stone-700 mb-2">
+          Daftar Hadir ({daftarHadir ? daftarHadir.length : "..."} Orang):
+        </p>
+        {daftarHadir === undefined ? (
+          <p className="text-xs text-stone-400">Memuat daftar hadir...</p>
+        ) : daftarHadir.length === 0 ? (
+          <p className="text-xs text-stone-400">Tidak ada data kehadiran tercatat.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {daftarHadir.map((org, i) => (
+              <div
+                key={org._id}
+                className="bg-white px-3 py-1.5 rounded-lg border border-stone-200 text-xs flex justify-between"
+              >
+                <span className="font-medium text-stone-800">
+                  {i + 1}. {org.nama}
+                </span>
+                <span className="text-stone-400 text-[11px]">{org.alamat}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+function TabAdmin({
+  isAdmin,
+  setIsAdmin,
+  pertemuanAktif,
+  personalia,
+  hadirAktifIds,
+}: {
+  isAdmin: boolean;
+  setIsAdmin: (v: boolean) => void;
+  pertemuanAktif: any;
+  personalia: any[];
+  hadirAktifIds: string[];
+}) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorLogin, setErrorLogin] = useState("");
+  const [subTab, setSubTab] = useState<"absen" | "jadwal" | "anggota">("absen");
+
+  const cekLogin = useMutation(api.rutinan.cekLoginAdmin);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorLogin("");
+    const ok = await cekLogin({ username, password });
+    if (ok) {
+      setIsAdmin(true);
+    } else {
+      setErrorLogin("Username atau password salah.");
+    }
+  };
+
+  if (!isAdmin) {
+    return (
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-stone-200 max-w-sm mx-auto">
+        <div className="flex items-center gap-2 text-emerald-900 font-bold text-base mb-4">
+          <Lock className="w-5 h-5 text-emerald-700" />
+          <span>Login Pengurus / Admin</span>
+        </div>
+
+        {errorLogin && (
+          <p className="text-xs text-rose-600 bg-rose-50 p-2.5 rounded-xl mb-3 border border-rose-200">
+            {errorLogin}
+          </p>
+        )}
+
+        <form onSubmit={handleLogin} className="space-y-3">
+          <div>
+            <label className="text-xs font-semibold text-stone-700">Username</label>
+            <input
+              type="text"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-stone-700">Password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+            />
+          </div>
+          <button
+            type="submit"
+            className="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-semibold py-2.5 rounded-xl text-sm transition"
+          >
+            Masuk Admin
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between">
+        <span className="text-xs font-bold text-amber-900">Mode Admin Aktif</span>
+        <button
+          onClick={() => setIsAdmin(false)}
+          className="flex items-center gap-1 text-xs text-rose-700 font-semibold bg-white px-2.5 py-1 rounded-lg border border-rose-200"
+        >
+          <LogOut className="w-3.5 h-3.5" /> Keluar
+        </button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl border border-stone-200">
+        <button
+          onClick={() => setSubTab("absen")}
+          className={`py-2 text-xs font-semibold rounded-xl ${
+            subTab === "absen" ? "bg-emerald-800 text-white" : "text-stone-600"
+          }`}
+        >
+          Centang Hadir
+        </button>
+        <button
+          onClick={() => setSubTab("jadwal")}
+          className={`py-2 text-xs font-semibold rounded-xl ${
+            subTab === "jadwal" ? "bg-emerald-800 text-white" : "text-stone-600"
+          }`}
+        >
+          Jadwal & Maqro'
+        </button>
+        <button
+          onClick={() => setSubTab("anggota")}
+          className={`py-2 text-xs font-semibold rounded-xl ${
+            subTab === "anggota" ? "bg-emerald-800 text-white" : "text-stone-600"
+          }`}
+        >
+          Personalia
+        </button>
+      </div>
+
+      {subTab === "absen" && (
+        <AdminAbsensi
+          pertemuanAktif={pertemuanAktif}
+          personalia={personalia}
+          hadirAktifIds={hadirAktifIds}
+        />
+      )}
+
+      {subTab === "jadwal" && <AdminJadwal pertemuanAktif={pertemuanAktif} />}
+
+      {subTab === "anggota" && <AdminPersonalia personalia={personalia} />}
+    </div>
+  );
+}
+
+function AdminAbsensi({
+  pertemuanAktif,
+  personalia,
+  hadirAktifIds,
+}: {
+  pertemuanAktif: any;
+  personalia: any[];
+  hadirAktifIds: string[];
+}) {
+  const [cari, setCari] = useState("");
+  const toggleHadir = useMutation(api.rutinan.toggleKehadiran);
+
+  if (!pertemuanAktif) {
+    return (
+      <div className="bg-white p-5 rounded-2xl text-center text-xs text-stone-600 border border-stone-200">
+        Buat jadwal pertemuan dulu di tab <b>Jadwal & Maqro'</b> sebelum mencentang kehadiran.
+      </div>
+    );
+  }
+
+  const filtered = personalia.filter((p) =>
+    p.nama.toLowerCase().includes(cari.toLowerCase())
+  );
+
+  return (
+    <div className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-[11px] text-stone-500">Absensi Pertemuan:</p>
+          <h3 className="font-bold text-sm text-stone-900">{pertemuanAktif.tuan_rumah}</h3>
+        </div>
+        <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
+          Hadir: {hadirAktifIds.length}
+        </span>
+      </div>
+
+      <input
+        type="text"
+        placeholder="Cari nama untuk dicentang..."
+        value={cari}
+        onChange={(e) => setCari(e.target.value)}
+        className="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-200 rounded-xl"
+      />
+
+      <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+        {filtered.map((p) => {
+          const sudahHadir = hadirAktifIds.includes(p._id);
+          return (
+            <button
+              key={p._id}
+              onClick={() =>
+                toggleHadir({
+                  pertemuan_id: pertemuanAktif._id,
+                  personalia_id: p._id,
+                })
+              }
+              className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition ${
+                sudahHadir
+                  ? "bg-emerald-50 border-emerald-400 text-emerald-950"
+                  : "bg-white border-stone-200 text-stone-700 hover:bg-stone-50"
+              }`}
+            >
+              <div>
+                <p className="text-sm font-semibold">{p.nama}</p>
+                <p className="text-[11px] text-stone-500">{p.alamat}</p>
+              </div>
+              {sudahHadir ? (
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              ) : (
+                <Circle className="w-5 h-5 text-stone-300 shrink-0" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+function AdminJadwal({ pertemuanAktif }: { pertemuanAktif: any }) {
+  const simpanPertemuan = useMutation(api.rutinan.simpanPertemuan);
+
+  const [modeBaru, setModeBaru] = useState(!pertemuanAktif);
+  const [tanggal, setTanggal] = useState(pertemuanAktif?.tanggal || "");
+  const [waktu, setWaktu] = useState(pertemuanAktif?.waktu || "13.30 WIB");
+  const [tuanRumah, setTuanRumah] = useState(pertemuanAktif?.tuan_rumah || "");
+  const [alamat, setAlamat] = useState(pertemuanAktif?.alamat || "");
+  const [linkMaps, setLinkMaps] = useState(pertemuanAktif?.link_maps || "");
+  const [maqroHujaj, setMaqroHujaj] = useState(pertemuanAktif?.maqro_hujaj || "");
+  const [maqroFathul, setMaqroFathul] = useState(pertemuanAktif?.maqro_fathul_qorib || "");
+  const [pesan, setPesan] = useState("");
+
+  const handleMulaiBaru = () => {
+    setModeBaru(true);
+    setTanggal("");
+    setWaktu("13.30 WIB");
+    setTuanRumah("");
+    setAlamat("");
+    setLinkMaps("");
+    setPesan("Isi data pertemuan selapanan berikutnya (maqro' terakhir otomatis terbawa).");
+  };
+
+  const handleSimpan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await simpanPertemuan({
+      id: modeBaru ? undefined : pertemuanAktif?._id,
+      tanggal,
+      waktu,
+      tuan_rumah: tuanRumah,
+      alamat,
+      link_maps: linkMaps,
+      maqro_hujaj: maqroHujaj,
+      maqro_fathul_qorib: maqroFathul,
+      buatBaruAktif: modeBaru,
+    });
+    setModeBaru(false);
+    setPesan("Jadwal & Maqro' berhasil disimpan!");
+  };
+
+  return (
+    <div className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold text-sm text-emerald-900">
+          {modeBaru ? "Buat Pertemuan Selapanan Baru" : "Edit Pertemuan Aktif"}
+        </h3>
+        {pertemuanAktif && !modeBaru && (
+          <button
+            type="button"
+            onClick={handleMulaiBaru}
+            className="text-xs bg-amber-100 text-amber-900 font-semibold px-2.5 py-1 rounded-lg border border-amber-300"
+          >
+            + Selapanan Baru
+          </button>
+        )}
+      </div>
+
+      {pesan && (
+        <p className="text-xs bg-emerald-50 text-emerald-800 p-2.5 rounded-xl border border-emerald-200">
+          {pesan}
+        </p>
+      )}
+
+      <form onSubmit={handleSimpan} className="space-y-3">
+        <div>
+          <label className="text-xs font-semibold text-stone-700">Hari & Tanggal</label>
+          <input
+            type="text"
+            required
+            placeholder="Contoh: Jum'at Wage, 22 Januari 2027"
+            value={tanggal}
+            onChange={(e) => setTanggal(e.target.value)}
+            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-stone-700">Waktu</label>
+          <input
+            type="text"
+            required
+            value={waktu}
+            onChange={(e) => setWaktu(e.target.value)}
+            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-stone-700">Nama Tuan Rumah</label>
+          <input
+            type="text"
+            required
+            value={tuanRumah}
+            onChange={(e) => setTuanRumah(e.target.value)}
+            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-stone-700">Alamat Lengkap</label>
+          <textarea
+            required
+            rows={2}
+            value={alamat}
+            onChange={(e) => setAlamat(e.target.value)}
+            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-stone-700">Link Google Maps</label>
+          <input
+            type="url"
+            placeholder="https://goo.gl..."
+            value={linkMaps}
+            onChange={(e) => setLinkMaps(e.target.value)}
+            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-stone-700">
+            Maqro' Kitab Al-Hujaj Al-Qath'iyyah
+          </label>
+          <input
+            type="text"
+            placeholder="Bab / Halaman terakhir..."
+            value={maqroHujaj}
+            onChange={(e) => setMaqroHujaj(e.target.value)}
+            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-stone-700">
+            Maqro' Kitab Fathul Qorib
+          </label>
+          <input
+            type="text"
+            placeholder="Bab / Halaman terakhir..."
+            value={maqroFathul}
+            onChange={(e) => setMaqroFathul(e.target.value)}
+            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+          />
+        </div>
+
+        <button
+          type="submit"
+          className="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-semibold py-2.5 rounded-xl text-sm transition"
+        >
+          Simpan Jadwal & Maqro'
+        </button>
+      </form>
+    </div>
+  );
+}
+function AdminPersonalia({ personalia }: { personalia: any[] }) {
+  const simpan = useMutation(api.rutinan.simpanPersonalia);
+  const hapus = useMutation(api.rutinan.hapusPersonalia);
+
+  const [editId, setEditId] = useState<Id<"personalia"> | undefined>(undefined);
+  const [nama, setNama] = useState("");
+  const [alamat, setAlamat] = useState("");
+  const [lulusMhm, setLulusMhm] = useState("");
+  const [tahunPulang, setTahunPulang] = useState("");
+  const [noWa, setNoWa] = useState("");
+
+  const resetForm = () => {
+    setEditId(undefined);
+    setNama("");
+    setAlamat("");
+    setLulusMhm("");
+    setTahunPulang("");
+    setNoWa("");
+  };
+
+  const handleSimpan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await simpan({
+      id: editId,
+      nama,
+      alamat,
+      lulus_mhm: lulusMhm,
+      tahun_pulang: tahunPulang,
+      no_wa: noWa,
+    });
+    resetForm();
+  };
+
+  const mulaiEdit = (p: any) => {
+    setEditId(p._id);
+    setNama(p.nama);
+    setAlamat(p.alamat);
+    setLulusMhm(p.lulus_mhm);
+    setTahunPulang(p.tahun_pulang);
+    setNoWa(p.no_wa);
+  };
+
+  return (
+    <div className="space-y-4">
+      <form
+        onSubmit={handleSimpan}
+        className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3"
+      >
+        <h3 className="font-bold text-sm text-emerald-900">
+          {editId ? "Edit Data Alumni" : "Tambah Personalia Baru"}
+        </h3>
+
+        <input
+          type="text"
+          required
+          placeholder="Nama Lengkap"
+          value={nama}
+          onChange={(e) => setNama(e.target.value)}
+          className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
+        />
+        <input
+          type="text"
+          required
+          placeholder="Alamat (Desa / Kecamatan)"
+          value={alamat}
+          onChange={(e) => setAlamat(e.target.value)}
+          className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
+        />
+
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            type="text"
+            placeholder="Lulus MHM (Tahun/Ket)"
+            value={lulusMhm}
+            onChange={(e) => setLulusMhm(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
+          />
+          <input
+            type="text"
+            placeholder="Tahun Pulang"
+            value={tahunPulang}
+            onChange={(e) => setTahunPulang(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
+          />
+        </div>
+
+        <input
+          type="tel"
+          placeholder="No. WhatsApp (08...)"
+          value={noWa}
+          onChange={(e) => setNoWa(e.target.value)}
+          className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
+        />
+
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            className="flex-1 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold py-2 rounded-xl text-sm flex items-center justify-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{editId ? "Simpan Perubahan" : "Tambah"}</span>
+          </button>
+          {editId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="px-4 py-2 bg-stone-200 text-stone-700 rounded-xl text-sm font-semibold"
+            >
+              Batal
+            </button>
+          )}
+        </div>
+      </form>
+
+      <div className="space-y-2">
+        {personalia.map((p) => (
+          <div
+            key={p._id}
+            className="bg-white p-3 rounded-xl border border-stone-200 flex items-center justify-between gap-2"
+          >
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-stone-800 truncate">{p.nama}</p>
+              <p className="text-xs text-stone-500 truncate">{p.alamat}</p>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+              <button
+                onClick={() => mulaiEdit(p)}
+                className="p-2 bg-amber-50 text-amber-700 rounded-lg border border-amber-200"
+              >
+                <Edit3 className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => hapus({ id: p._id })}
+                className="p-2 bg-rose-50 text-rose-700 rounded-lg border border-rose-200"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
