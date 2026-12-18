@@ -23,6 +23,7 @@ import {
   ChevronDown,
   ChevronUp,
   LogOut,
+  Download,
 } from "lucide-react";
 function formatTanggalJawa(isoDate: string): string {
   const [y, m, d] = isoDate.split("-").map(Number);
@@ -70,6 +71,36 @@ export default function App() {
     }
   });
   const [isSyncing, setIsSyncing] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches;
+    if (isStandalone) return;
+
+    const handleBeforeInstall = (e: any) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const handleAppInstalled = () => {
+      setInstallPrompt(null);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === "accepted") {
+      setInstallPrompt(null);
+    }
+  };
 
   const serverData = useQuery(api.rutinan.getDataUtama);
   const toggleHadirMutation = useMutation(api.rutinan.toggleKehadiran);
@@ -204,58 +235,76 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-stone-100 pb-24 max-w-2xl mx-auto shadow-sm">
-      <header className="bg-emerald-900 text-white px-5 pt-6 pb-7 rounded-b-3xl shadow-md">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-              <span className="inline-block text-[11px] font-semibold tracking-wider uppercase bg-emerald-800 text-emerald-200 px-2.5 py-0.5 rounded-full">
-                Selapanan Jum'at Wage
-              </span>
-
-              {/* INDIKATOR ONLINE / OFFLINE */}
-              <span
-                className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
-                  isOnline
-                    ? "bg-emerald-950/70 text-emerald-300 border border-emerald-600/50"
-                    : "bg-rose-600 text-white animate-pulse"
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    isOnline ? "bg-emerald-400" : "bg-white"
-                  }`}
-                />
-                {isOnline ? "Online" : "Offline"}
-              </span>
-
-              {/* INDIKATOR ANTREAN SINKRON */}
-              {pendingQueue.length > 0 && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-400 text-stone-950 px-2.5 py-0.5 rounded-full">
-                  {isSyncing
-                    ? `Menyinkronkan (${pendingQueue.length})...`
-                    : `Antrean Offline: ${pendingQueue.length}`}
+            <header className="bg-emerald-900 text-white px-4 pt-5 pb-7 rounded-b-3xl shadow-md">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src="/IMG-20261218-WA0054.jpg"
+              alt="Logo Sunan Giri"
+              className="w-12 h-12 rounded-2xl bg-white p-1 object-contain shadow shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                <span className="inline-block text-[10px] font-semibold tracking-wider uppercase bg-emerald-800 text-emerald-200 px-2 py-0.5 rounded-full">
+                  Selapanan Jum'at Wage
                 </span>
-              )}
-            </div>
 
-            <h1 className="text-xl font-bold leading-snug">
-              Rutinan Alumni Pengurus
-            </h1>
-            <p className="text-emerald-200 text-xs mt-0.5">
-              PPHM Asrama TK Al-Qur'an Sunan Giri Ngunut
-            </p>
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                    isOnline
+                      ? "bg-emerald-950/70 text-emerald-300 border border-emerald-600/50"
+                      : "bg-rose-600 text-white animate-pulse"
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isOnline ? "bg-emerald-400" : "bg-white"
+                    }`}
+                  />
+                  {isOnline ? "Online" : "Offline"}
+                </span>
+
+                {pendingQueue.length > 0 && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-amber-400 text-stone-950 px-2 py-0.5 rounded-full">
+                    {isSyncing
+                      ? `Sync (${pendingQueue.length})...`
+                      : `Antrean: ${pendingQueue.length}`}
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-base sm:text-lg font-bold leading-tight truncate">
+                Rutinan Alumni Pengurus
+              </h1>
+              <p className="text-emerald-200 text-[11px] truncate">
+                PPHM Asrama TK Al-Qur'an Sunan Giri Ngunut
+              </p>
+            </div>
           </div>
-          <button
-            onClick={() => setActiveTab("admin")}
-            className={`p-2.5 rounded-xl border transition shrink-0 ${
-              isAdmin
-                ? "bg-amber-500 border-amber-400 text-stone-950"
-                : "bg-emerald-800/80 border-emerald-700 text-emerald-100 hover:bg-emerald-700"
-            }`}
-            title="Panel Admin"
-          >
-            {isAdmin ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
-          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {installPrompt && (
+              <button
+                onClick={handleInstallClick}
+                className="flex items-center gap-1 bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-xs px-2.5 py-2 rounded-xl shadow transition active:scale-95"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Install App</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => setActiveTab("admin")}
+              className={`p-2.5 rounded-xl border transition ${
+                isAdmin
+                  ? "bg-amber-500 border-amber-400 text-stone-950"
+                  : "bg-emerald-800/80 border-emerald-700 text-emerald-100 hover:bg-emerald-700"
+              }`}
+              title="Panel Admin"
+            >
+              {isAdmin ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
       </header>
 
