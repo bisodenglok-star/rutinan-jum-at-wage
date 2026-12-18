@@ -1190,15 +1190,33 @@ const DATA_AWAL_ALUMNI = [
 function AdminPersonalia({ personalia }: { personalia: any[] }) {
   const simpan = useMutation(api.rutinan.simpanPersonalia);
   const hapus = useMutation(api.rutinan.hapusPersonalia);
-  const importMassal = useMutation(api.rutinan.importBanyakPersonalia);
-  const [sedangImport, setSedangImport] = useState(false);
-  const handleImportSemua = async () => {
-    if (!confirm("Masukkan semua 62 nama alumni dari daftar ke database?")) return;
-    setSedangImport(true);
-    const jumlah = await importMassal({ daftar: DATA_AWAL_ALUMNI });
+ const [sedangImport, setSedangImport] = useState(false);
+
+const handleImportSemua = async () => {
+  if (!confirm("Masukkan semua 62 nama alumni dari daftar ke database?")) return;
+  setSedangImport(true);
+  try {
+    const namaAda = new Set(personalia.map((p) => p.nama.toLowerCase().trim()));
+    let masuk = 0;
+    for (const item of DATA_AWAL_ALUMNI) {
+      if (!namaAda.has(item.nama.toLowerCase().trim())) {
+        await simpan({
+          nama: item.nama,
+          alamat: item.alamat,
+          lulus_mhm: "",
+          tahun_pulang: "",
+          no_wa: "",
+        });
+        masuk++;
+      }
+    }
+    alert(`Selesai! Berhasil menambahkan ${masuk} data alumni.`);
+  } catch (err) {
+    alert("Gagal mengimpor, cek koneksi internet lalu coba lagi.");
+  } finally {
     setSedangImport(false);
-    alert(`Berhasil menambahkan ${jumlah} data alumni baru!`);
-  };
+  }
+};
   const [editId, setEditId] = useState<Id<"personalia"> | undefined>(undefined);
   const [nama, setNama] = useState("");
   const [alamat, setAlamat] = useState("");
