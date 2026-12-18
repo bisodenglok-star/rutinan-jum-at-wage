@@ -87,6 +87,29 @@ export const simpanPertemuan = mutation({
     }
   },
 });
+export const hapusPertemuan = mutation({
+  args: { id: v.id("pertemuan") },
+  handler: async (ctx, args) => {
+    const absen = await ctx.db
+      .query("kehadiran")
+      .withIndex("by_pertemuan", (q) => q.eq("pertemuan_id", args.id))
+      .collect();
+    for (const a of absen) {
+      await ctx.db.delete(a._id);
+    }
+    await ctx.db.delete(args.id);
+  },
+});
+
+export const setPertemuanAktif = mutation({
+  args: { id: v.id("pertemuan") },
+  handler: async (ctx, args) => {
+    const semua = await ctx.db.query("pertemuan").collect();
+    for (const p of semua) {
+      await ctx.db.patch(p._id, { is_aktif: p._id === args.id });
+    }
+  },
+});
 
 export const toggleKehadiran = mutation({
   args: {
