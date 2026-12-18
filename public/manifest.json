@@ -3,14 +3,14 @@
   "short_name": "Rutinan PPHM",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fafaf9",
+  "background_color": "#ffffff",
   "theme_color": "#065f46",
   "icons": [
     {
       "src": "/IMG-20261218-WA0054.jpg",
       "sizes": "512x512",
       "type": "image/jpeg",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
