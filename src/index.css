@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .bg-peta-motif {
+    background-color: #064e3b;
+    background-image: 
+      radial-gradient(#10b981 1px, transparent 1px),
+      linear-gradient(to right, rgba(16, 185, 129, 0.12) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(16, 185, 129, 0.12) 1px, transparent 1px);
+    background-size: 24px 24px, 48px 48px, 48px 48px;
+  }
+}
