@@ -117,13 +117,15 @@ export default function App() {
         )}
 
         {activeTab === "admin" && (
-                    <TabAdmin
-            isAdmin={isAdmin}
-            setIsAdmin={handleSetAdmin}
-            pertemuanAktif={pertemuanAktif}
-            personalia={personalia}
-            hadirAktifIds={hadirAktifIds}
-          />
+                           <TabAdmin
+         isAdmin={isAdmin}
+         setIsAdmin={handleSetAdmin}
+         pertemuanAktif={pertemuanAktif}
+         riwayatPertemuan={riwayatPertemuan}
+         personalia={personalia}
+         hadirAktifIds={hadirAktifIds}
+       />
+
         )}
       </main>
 
@@ -464,15 +466,18 @@ function TabAdmin({
   isAdmin,
   setIsAdmin,
   pertemuanAktif,
+  riwayatPertemuan,
   personalia,
   hadirAktifIds,
 }: {
   isAdmin: boolean;
   setIsAdmin: (v: boolean) => void;
   pertemuanAktif: any;
+  riwayatPertemuan: any[];
   personalia: any[];
   hadirAktifIds: string[];
 }) {
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [errorLogin, setErrorLogin] = useState("");
@@ -584,7 +589,14 @@ function TabAdmin({
         />
       )}
 
-      {subTab === "jadwal" && <AdminJadwal pertemuanAktif={pertemuanAktif} />}
+     {subTab === "jadwal" && (
+  <AdminJadwal
+    semuaPertemuan={[
+      ...(pertemuanAktif ? [pertemuanAktif] : []),
+      ...riwayatPertemuan,
+    ]}
+  />
+)}
 
       {subTab === "anggota" && <AdminPersonalia personalia={personalia} />}
     </div>
@@ -669,33 +681,48 @@ function AdminAbsensi({
     </div>
   );
 }
-function AdminJadwal({ pertemuanAktif }: { pertemuanAktif: any }) {
+function AdminJadwal({ semuaPertemuan }: { semuaPertemuan: any[] }) {
   const simpanPertemuan = useMutation(api.rutinan.simpanPertemuan);
+  const hapusPertemuan = useMutation(api.rutinan.hapusPertemuan);
+  const setPertemuanAktif = useMutation(api.rutinan.setPertemuanAktif);
 
-  const [modeBaru, setModeBaru] = useState(!pertemuanAktif);
-  const [tanggal, setTanggal] = useState(pertemuanAktif?.tanggal || "");
-  const [waktu, setWaktu] = useState(pertemuanAktif?.waktu || "13.30 WIB");
-  const [tuanRumah, setTuanRumah] = useState(pertemuanAktif?.tuan_rumah || "");
-  const [alamat, setAlamat] = useState(pertemuanAktif?.alamat || "");
-  const [linkMaps, setLinkMaps] = useState(pertemuanAktif?.link_maps || "");
-  const [maqroHujaj, setMaqroHujaj] = useState(pertemuanAktif?.maqro_hujaj || "");
-  const [maqroFathul, setMaqroFathul] = useState(pertemuanAktif?.maqro_fathul_qorib || "");
+  const [editId, setEditId] = useState<Id<"pertemuan"> | undefined>(undefined);
+  const [tanggal, setTanggal] = useState("");
+  const [waktu, setWaktu] = useState("13.30 WIB");
+  const [tuanRumah, setTuanRumah] = useState("");
+  const [alamat, setAlamat] = useState("");
+  const [linkMaps, setLinkMaps] = useState("");
+  const [maqroHujaj, setMaqroHujaj] = useState("");
+  const [maqroFathul, setMaqroFathul] = useState("");
   const [pesan, setPesan] = useState("");
 
-  const handleMulaiBaru = () => {
-    setModeBaru(true);
+  const resetForm = () => {
+    setEditId(undefined);
     setTanggal("");
     setWaktu("13.30 WIB");
     setTuanRumah("");
     setAlamat("");
     setLinkMaps("");
-    setPesan("Isi data pertemuan selapanan berikutnya (maqro' terakhir otomatis terbawa).");
+    setMaqroHujaj("");
+    setMaqroFathul("");
+  };
+
+  const mulaiEdit = (p: any) => {
+    setEditId(p._id);
+    setTanggal(p.tanggal);
+    setWaktu(p.waktu);
+    setTuanRumah(p.tuan_rumah);
+    setAlamat(p.alamat);
+    setLinkMaps(p.link_maps || "");
+    setMaqroHujaj(p.maqro_hujaj || "");
+    setMaqroFathul(p.maqro_fathul_qorib || "");
+    setPesan("Sedang mengedit data pertemuan...");
   };
 
   const handleSimpan = async (e: React.FormEvent) => {
     e.preventDefault();
     await simpanPertemuan({
-      id: modeBaru ? undefined : pertemuanAktif?._id,
+      id: editId,
       tanggal,
       waktu,
       tuan_rumah: tuanRumah,
@@ -703,135 +730,201 @@ function AdminJadwal({ pertemuanAktif }: { pertemuanAktif: any }) {
       link_maps: linkMaps,
       maqro_hujaj: maqroHujaj,
       maqro_fathul_qorib: maqroFathul,
-      buatBaruAktif: modeBaru,
+      buatBaruAktif: !editId,
     });
-    setModeBaru(false);
-    setPesan("Jadwal & Maqro' berhasil disimpan!");
+    resetForm();
+    setPesan("Berhasil disimpan dan form sudah dikosongkan!");
   };
 
   return (
-    <div className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold text-sm text-emerald-900">
-          {modeBaru ? "Buat Pertemuan Selapanan Baru" : "Edit Pertemuan Aktif"}
-        </h3>
-        {pertemuanAktif && !modeBaru && (
-          <button
-            type="button"
-            onClick={handleMulaiBaru}
-            className="text-xs bg-amber-100 text-amber-900 font-semibold px-2.5 py-1 rounded-lg border border-amber-300"
-          >
-            + Selapanan Baru
-          </button>
+    <div className="space-y-4">
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-sm text-emerald-900">
+            {editId ? "Edit Jadwal Pertemuan" : "Tambah Jadwal Pertemuan Baru"}
+          </h3>
+          {editId && (
+            <button
+              type="button"
+              onClick={() => {
+                resetForm();
+                setPesan("");
+              }}
+              className="text-xs bg-stone-200 text-stone-700 font-semibold px-2.5 py-1 rounded-lg"
+            >
+              Batal Edit
+            </button>
+          )}
+        </div>
+
+        {pesan && (
+          <p className="text-xs bg-emerald-50 text-emerald-800 p-2.5 rounded-xl border border-emerald-200">
+            {pesan}
+          </p>
         )}
+
+        <form onSubmit={handleSimpan} className="space-y-3">
+          <div>
+            <label className="text-xs font-semibold text-stone-700">Pilih Tanggal Pertemuan</label>
+            <input
+              type="date"
+              onChange={(e) => {
+                if (e.target.value) setTanggal(formatTanggalJawa(e.target.value));
+              }}
+              className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl bg-stone-50"
+            />
+            <input
+              type="text"
+              required
+              readOnly
+              placeholder="Otomatis terisi Hari Pasaran & Tanggal..."
+              value={tanggal}
+              className="w-full mt-2 px-3 py-2 text-sm font-semibold text-emerald-900 bg-emerald-50/70 border border-emerald-200 rounded-xl"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-stone-700">Waktu</label>
+            <input
+              type="text"
+              required
+              value={waktu}
+              onChange={(e) => setWaktu(e.target.value)}
+              className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-stone-700">Nama Tuan Rumah</label>
+            <input
+              type="text"
+              required
+              value={tuanRumah}
+              onChange={(e) => setTuanRumah(e.target.value)}
+              className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-stone-700">Alamat Lengkap</label>
+            <textarea
+              required
+              rows={2}
+              value={alamat}
+              onChange={(e) => setAlamat(e.target.value)}
+              className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-stone-700">Link Google Maps</label>
+            <input
+              type="url"
+              placeholder="https://goo.gl..."
+              value={linkMaps}
+              onChange={(e) => setLinkMaps(e.target.value)}
+              className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-stone-700">
+              Maqro' Kitab Al-Hujaj Al-Qath'iyyah
+            </label>
+            <input
+              type="text"
+              placeholder="Bab / Halaman terakhir..."
+              value={maqroHujaj}
+              onChange={(e) => setMaqroHujaj(e.target.value)}
+              className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-stone-700">
+              Maqro' Kitab Fathul Qorib
+            </label>
+            <input
+              type="text"
+              placeholder="Bab / Halaman terakhir..."
+              value={maqroFathul}
+              onChange={(e) => setMaqroFathul(e.target.value)}
+              className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-semibold py-2.5 rounded-xl text-sm transition"
+          >
+            {editId ? "Simpan Perubahan" : "Simpan Jadwal & Maqro'"}
+          </button>
+        </form>
       </div>
 
-      {pesan && (
-        <p className="text-xs bg-emerald-50 text-emerald-800 p-2.5 rounded-xl border border-emerald-200">
-          {pesan}
-        </p>
-      )}
+      {/* DAFTAR HISTORY JADWAL DI ADMIN */}
+      <div className="space-y-2">
+        <h4 className="text-xs font-bold text-stone-600 px-1">
+          Daftar Semua Pertemuan ({semuaPertemuan.length})
+        </h4>
+        {semuaPertemuan.map((item) => (
+          <div
+            key={item._id}
+            className={`p-3.5 rounded-2xl border flex items-center justify-between gap-2 ${
+              item.is_aktif
+                ? "bg-emerald-50/80 border-emerald-400"
+                : "bg-white border-stone-200"
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-emerald-800">{item.tanggal}</span>
+                {item.is_aktif && (
+                  <span className="text-[10px] bg-emerald-700 text-white px-2 py-0.5 rounded-full font-semibold">
+                    Aktif Depan
+                  </span>
+                )}
+              </div>
+              <p className="text-sm font-bold text-stone-900 truncate mt-0.5">
+                {item.tuan_rumah}
+              </p>
+              <p className="text-xs text-stone-500 truncate">{item.alamat}</p>
+            </div>
 
-      <form onSubmit={handleSimpan} className="space-y-3">
-                <div>
-          <label className="text-xs font-semibold text-stone-700">Pilih Tanggal Pertemuan</label>
-          <input
-            type="date"
-            onChange={(e) => {
-              if (e.target.value) setTanggal(formatTanggalJawa(e.target.value));
-            }}
-            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl bg-stone-50"
-          />
-          <input
-            type="text"
-            required
-            readOnly
-            placeholder="Otomatis terisi Hari Pasaran & Tanggal..."
-            value={tanggal}
-            className="w-full mt-2 px-3 py-2 text-sm font-semibold text-emerald-900 bg-emerald-50/70 border border-emerald-200 rounded-xl"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-stone-700">Waktu</label>
-          <input
-            type="text"
-            required
-            value={waktu}
-            onChange={(e) => setWaktu(e.target.value)}
-            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-stone-700">Nama Tuan Rumah</label>
-          <input
-            type="text"
-            required
-            value={tuanRumah}
-            onChange={(e) => setTuanRumah(e.target.value)}
-            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-stone-700">Alamat Lengkap</label>
-          <textarea
-            required
-            rows={2}
-            value={alamat}
-            onChange={(e) => setAlamat(e.target.value)}
-            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-stone-700">Link Google Maps</label>
-          <input
-            type="url"
-            placeholder="https://goo.gl..."
-            value={linkMaps}
-            onChange={(e) => setLinkMaps(e.target.value)}
-            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-stone-700">
-            Maqro' Kitab Al-Hujaj Al-Qath'iyyah
-          </label>
-          <input
-            type="text"
-            placeholder="Bab / Halaman terakhir..."
-            value={maqroHujaj}
-            onChange={(e) => setMaqroHujaj(e.target.value)}
-            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-stone-700">
-            Maqro' Kitab Fathul Qorib
-          </label>
-          <input
-            type="text"
-            placeholder="Bab / Halaman terakhir..."
-            value={maqroFathul}
-            onChange={(e) => setMaqroFathul(e.target.value)}
-            className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-semibold py-2.5 rounded-xl text-sm transition"
-        >
-          Simpan Jadwal & Maqro'
-        </button>
-      </form>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {!item.is_aktif && (
+                <button
+                  type="button"
+                  onClick={() => setPertemuanAktif({ id: item._id })}
+                  className="px-2 py-1.5 bg-emerald-100 text-emerald-800 rounded-lg text-[11px] font-semibold"
+                >
+                  Aktifkan
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => mulaiEdit(item)}
+                className="p-2 bg-amber-50 text-amber-700 rounded-lg border border-amber-200"
+              >
+                <Edit3 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm("Hapus jadwal pertemuan ini?")) hapusPertemuan({ id: item._id });
+                }}
+                className="p-2 bg-rose-50 text-rose-700 rounded-lg border border-rose-200"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
+
 function AdminPersonalia({ personalia }: { personalia: any[] }) {
   const simpan = useMutation(api.rutinan.simpanPersonalia);
   const hapus = useMutation(api.rutinan.hapusPersonalia);
