@@ -794,14 +794,18 @@ function TabAdmin({
         </button>
       </div>
 
-        {subTab === "absen" && (
-     <AdminAbsensi
-       pertemuanAktif={pertemuanAktif}
-       personalia={personalia}
-       hadirIds={hadirIds}
-       onToggleHadir={onToggleHadir}
-     />
-   )}
+              {subTab === "absen" && (
+        <AdminAbsensi
+          semuaPertemuan={[
+            ...(pertemuanAktif ? [pertemuanAktif] : []),
+            ...riwayatPertemuan,
+          ]}
+          pertemuanAktif={pertemuanAktif}
+          personalia={personalia}
+          hadirAktifIds={hadirIds}
+          onToggleHadir={onToggleHadir}
+        />
+      )}
 
      {subTab === "jadwal" && (
   <AdminJadwal
@@ -818,19 +822,40 @@ function TabAdmin({
 }
 
 function AdminAbsensi({
+  semuaPertemuan,
   pertemuanAktif,
   personalia,
-  hadirIds,
+  hadirAktifIds,
   onToggleHadir,
 }: {
+  semuaPertemuan: any[];
   pertemuanAktif: any;
   personalia: any[];
-  hadirIds: string[];
+  hadirAktifIds: string[];
   onToggleHadir: (pertemuanId: Id<"pertemuan">, personaliaId: Id<"personalia">) => void;
 }) {
   const [cari, setCari] = useState("");
+  const [pilihPertemuanId, setPilihPertemuanId] = useState<string>("");
+  const [bukaPilihPertemuan, setBukaPilihPertemuan] = useState(false);
 
-  if (!pertemuanAktif) {
+  const pertemuanTerpilih =
+    semuaPertemuan.find((p) => p._id === pilihPertemuanId) || pertemuanAktif;
+
+  const isAktif =
+    pertemuanTerpilih && pertemuanAktif && pertemuanTerpilih._id === pertemuanAktif._id;
+
+  const hadirRiwayat = useQuery(
+    api.rutinan.getHadirByPertemuan,
+    pertemuanTerpilih && !isAktif
+      ? { pertemuan_id: pertemuanTerpilih._id }
+      : "skip"
+  );
+
+  const hadirIds: string[] = isAktif
+    ? hadirAktifIds
+    : (hadirRiwayat || []).map((o: any) => o._id);
+
+  if (!pertemuanTerpilih) {
     return (
       <div className="bg-white p-5 rounded-2xl text-center text-xs text-stone-600 border border-stone-200">
         Buat jadwal pertemuan dulu di tab <b>Jadwal & Maqro'</b> sebelum mencentang kehadiran.
@@ -844,15 +869,79 @@ function AdminAbsensi({
 
   return (
     <div className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-[11px] text-stone-500">Absensi Pertemuan:</p>
-          <h3 className="font-bold text-sm text-stone-900">{pertemuanAktif.tuan_rumah}</h3>
+      <button
+        type="button"
+        onClick={() => setBukaPilihPertemuan(!bukaPilihPertemuan)}
+        className="w-full flex items-center justify-between text-left bg-stone-50 hover:bg-emerald-50/60 p-3 rounded-xl border border-stone-200 transition"
+      >
+        <div className="min-w-0 pr-2">
+          <p className="text-[11px] text-stone-500">
+            Absensi Pertemuan (Ketuk untuk ganti):
+          </p>
+          <h3 className="font-bold text-sm text-stone-900 truncate mt-0.5">
+            {pertemuanTerpilih.tuan_rumah}
+          </h3>
+          <p className="text-[11px] text-emerald-700">{pertemuanTerpilih.tanggal}</p>
         </div>
-        <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
-          Hadir: {hadirIds.length}
-        </span>
-      </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
+            Hadir: {hadirIds.length}
+          </span>
+          {bukaPilihPertemuan ? (
+            <ChevronUp className="w-4 h-4 text-stone-500" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-stone-500" />
+          )}
+        </div>
+      </button>
+
+      {bukaPilihPertemuan && (
+        <div className="bg-stone-50 p-2 rounded-xl border border-emerald-200 space-y-1.5 max-h-56 overflow-y-auto">
+          <p className="text-[11px] font-bold text-emerald-800 px-2 py-1">
+            Pilih Pertemuan yang Ingin Dibenahi:
+          </p>
+          {semuaPertemuan.map((item) => {
+            const sedangDipilih = item._id === pertemuanTerpilih._id;
+            return (
+              <button
+                key={item._id}
+                type="button"
+                onClick={() => {
+                  setPilihPertemuanId(item._id);
+                  setBukaPilihPertemuan(false);
+                }}
+                className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between gap-2 ${
+                  sedangDipilih
+                    ? "bg-emerald-800 text-white font-semibold"
+                    : "bg-white hover:bg-emerald-50 text-stone-800 border border-stone-200"
+                }`}
+              >
+                <div className="truncate">
+                  <p className="truncate">{item.tuan_rumah}</p>
+                  <p
+                    className={`text-[10px] ${
+                      sedangDipilih ? "text-emerald-200" : "text-stone-500"
+                    }`}
+                  >
+                    {item.tanggal}
+                  </p>
+                </div>
+                {item.is_aktif && (
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
+                      sedangDipilih
+                        ? "bg-amber-400 text-stone-950 font-bold"
+                        : "bg-emerald-100 text-emerald-800"
+                    }`}
+                  >
+                    Aktif
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <input
         type="text"
@@ -868,7 +957,7 @@ function AdminAbsensi({
           return (
             <button
               key={p._id}
-              onClick={() => onToggleHadir(pertemuanAktif._id, p._id)}
+              onClick={() => onToggleHadir(pertemuanTerpilih._id, p._id)}
               className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition ${
                 sudahHadir
                   ? "bg-emerald-50 border-emerald-400 text-emerald-950"
