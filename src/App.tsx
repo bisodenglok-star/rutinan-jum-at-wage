@@ -1135,11 +1135,70 @@ function AdminJadwal({ semuaPertemuan }: { semuaPertemuan: any[] }) {
     </div>
   );
 }
+const DATA_AWAL_ALUMNI = [
+  // AREA BLITAR
+  { nama: "Bp. Zaky", alamat: "Kayen – Kademangan (Blitar)" },
+  { nama: "Bp. Jupri Musa", alamat: "Sukosewu – Gandusari (Blitar)" },
+  { nama: "Bp. Ahyak", alamat: "Mronjo – Talun (Blitar)" },
+  { nama: "Bp. H. Nur Kholis Taslim", alamat: "Bangsri – Nglegok (Blitar)" },
+  { nama: "Bp. H. Farhan", alamat: "Mojokerto" },
+  { nama: "Bp. Mahfudz", alamat: "Selatan Pom Bence Wetan (Blitar)" },
+  { nama: "Bp. Ky. Khumaidi", alamat: "Purworejo - Sanan Kulon (Blitar)" },
+  { nama: "Bp. Thoha", alamat: "Pagerwojo – Kesamben (Blitar)" },
+  { nama: "Bp. Khoirul Hadi", alamat: "Kebonagung – Selopuro (Blitar)" },
+  { nama: "Bp. Yusuf", alamat: "Jajakan – Kesamben (Blitar)" },
+  { nama: "Bp. Adib", alamat: "Pagerwojo – Kesamben (Blitar)" },
+  { nama: "Bp. Wawan", alamat: "Ploso – Selopuro (Blitar)" },
+  { nama: "Bp. Munajat", alamat: "Ploso – Selopuro (Blitar)" },
+  { nama: "Bp. Ah. Najamudin", alamat: "Darungan – Popoh (Blitar)" },
+  { nama: "Bp. Zaini Murtadlo", alamat: "Jambewangi – Selopuro (Blitar)" },
+  { nama: "Bp. Khoirudin", alamat: "Ploso – Selopuro (Blitar)" },
+  { nama: "Bp. Irfan Sholih", alamat: "Jajar – Selopuro (Blitar)" },
+  { nama: "Bp. Nurhadi", alamat: "Sambong – Kanigoro (Blitar)" },
+  { nama: "Bp. Iqbal", alamat: "Sambong – Kanigoro (Blitar)" },
+  { nama: "Bp. Nurcholis Gendut", alamat: "Banggle (Blitar)" },
+  { nama: "Bp. Hanif", alamat: "Gasri – Garum (Blitar)" },
+  { nama: "Bp. Samsi", alamat: "Tlogo (Blitar)" },
+  { nama: "Bp. Muqorrobin", alamat: "Semanding – Banggle (Blitar)" },
+  { nama: "Bp. Abdul Wahid", alamat: "Jaring (Blitar)" },
+  { nama: "Bp. Asnawi Mangku Alam", alamat: "Margomulyo (Blitar)" },
+  { nama: "Bp. Karom", alamat: "Rampal Ombo (Blitar)" },
+  { nama: "Bp. Afandi", alamat: "Rampal Ombo (Blitar)" },
+  { nama: "Bp. Agus", alamat: "Judel (Blitar)" },
+  { nama: "Bp. Mundir", alamat: "Manukan – Garum (Blitar)" },
+  { nama: "Bp. Siroj Baidlowi", alamat: "Bangsri (Blitar)" },
+  { nama: "Bp. H. Nurcholis", alamat: "Bangsri (Blitar)" },
+  { nama: "Bp. Ihya'udin", alamat: "Ploso (Blitar)" },
+  { nama: "Bp. Suhadak", alamat: "Bangsri (Blitar)" },
+  { nama: "Bp. Hariadi", alamat: "Makam Bung Karno (Blitar)" },
+  { nama: "Bp. Bisrul Kahfi", alamat: "Cangkring, Selatan Terminal (Blitar)" },
+  { nama: "Bp. Im. Mashari", alamat: "Kunden – Blitar" },
+  { nama: "Bp. Munir", alamat: "Jabung (Blitar)" },
+  { nama: "Bp. Mujib", alamat: "Gendong (Blitar)" },
+  { nama: "Bp. Agus Syafii", alamat: "Srengat (Blitar)" },
+  { nama: "Bp. Hasyim", alamat: "Area Blitar" },
+  { nama: "Bp. Rofiq", alamat: "Tuliskriyo - Sanan Kulon (Blitar)" },
+  { nama: "Bp. Asnawi", alamat: "Srengat (Blitar)" },
+  { nama: "Bp. Rohman", alamat: "Jimbe – Kademangan (Blitar)" },
+  { nama: "Bp. Rohim", alamat: "Jimbe – Kademangan (Blitar)" },
+  { nama: "Bp. Im. Syafii (Profesor)", alamat: "Area Blitar" },
+  { nama: "Bp. Lukman", alamat: "Tingal – Garum (Blitar)" },
+  { nama: "Bu. Afifah", alamat: "Bendowulung (Blitar)" },
+  { nama: "Bu. Shofiah", alamat: "Kademangan (Blitar)" },
+ ];
 
 function AdminPersonalia({ personalia }: { personalia: any[] }) {
   const simpan = useMutation(api.rutinan.simpanPersonalia);
   const hapus = useMutation(api.rutinan.hapusPersonalia);
-
+  const importMassal = useMutation(api.rutinan.importBanyakPersonalia);
+  const [sedangImport, setSedangImport] = useState(false);
+  const handleImportSemua = async () => {
+    if (!confirm("Masukkan semua 62 nama alumni dari daftar ke database?")) return;
+    setSedangImport(true);
+    const jumlah = await importMassal({ daftar: DATA_AWAL_ALUMNI });
+    setSedangImport(false);
+    alert(`Berhasil menambahkan ${jumlah} data alumni baru!`);
+  };
   const [editId, setEditId] = useState<Id<"personalia"> | undefined>(undefined);
   const [nama, setNama] = useState("");
   const [alamat, setAlamat] = useState("");
@@ -1184,9 +1243,19 @@ function AdminPersonalia({ personalia }: { personalia: any[] }) {
         onSubmit={handleSimpan}
         className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3"
       >
-        <h3 className="font-bold text-sm text-emerald-900">
-          {editId ? "Edit Data Alumni" : "Tambah Personalia Baru"}
-        </h3>
+               <div className="flex items-center justify-between gap-2">
+          <h3 className="font-bold text-sm text-emerald-900">
+            {editId ? "Edit Data Alumni" : "Tambah Personalia Baru"}
+          </h3>
+          <button
+            type="button"
+            disabled={sedangImport}
+            onClick={handleImportSemua}
+            className="text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-2.5 py-1.5 rounded-lg border border-amber-300"
+          >
+            {sedangImport ? "Mengimpor..." : "+ Import 62 Alumni"}
+          </button>
+        </div>
 
         <input
           type="text"
