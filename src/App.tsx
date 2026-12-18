@@ -29,7 +29,18 @@ type TabType = "utama" | "personalia" | "riwayat" | "admin";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>("utama");
-  const [isAdmin, setIsAdmin] = useState(false);
+   const [isAdmin, setIsAdmin] = useState(() => {
+    return localStorage.getItem("pphm_admin_login") === "true";
+  });
+
+  const handleSetAdmin = (status: boolean) => {
+    if (status) {
+      localStorage.setItem("pphm_admin_login", "true");
+    } else {
+      localStorage.removeItem("pphm_admin_login");
+    }
+    setIsAdmin(status);
+  };
 
   const data = useQuery(api.rutinan.getDataUtama);
 
@@ -91,9 +102,9 @@ export default function App() {
         )}
 
         {activeTab === "admin" && (
-          <TabAdmin
+                    <TabAdmin
             isAdmin={isAdmin}
-            setIsAdmin={setIsAdmin}
+            setIsAdmin={handleSetAdmin}
             pertemuanAktif={pertemuanAktif}
             personalia={personalia}
             hadirAktifIds={hadirAktifIds}
