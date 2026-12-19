@@ -1717,4 +1717,3 @@ function AdminPersonalia({ personalia }: { personalia: any[] }) {
     </div>
   );
 }
-
