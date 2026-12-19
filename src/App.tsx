@@ -661,12 +661,12 @@ function TabPersonalia({ personalia }: { personalia: any[] }) {
             <div className="space-y-1">
               <h3 className="font-bold text-stone-900 text-sm">{p.nama}</h3>
               <p className="text-xs text-stone-600">{p.alamat}</p>
-              <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-wrap gap-2 pt-1">
                 <span className="text-[11px] bg-stone-100 text-stone-700 px-2 py-0.5 rounded-md">
-                  Lulus MHM: <b>{p.lulus_mhm || "-"}</b>
+                  Tahun Masuk: <b>{p.lulus_mhm || "-"}</b>
                 </span>
                 <span className="text-[11px] bg-stone-100 text-stone-700 px-2 py-0.5 rounded-md">
-                  Pulang: <b>{p.tahun_pulang || "-"}</b>
+                  Tahun Pulang: <b>{p.tahun_pulang || "-"}</b>
                 </span>
               </div>
             </div>
@@ -1594,9 +1594,9 @@ const handleImportSemua = async () => {
         />
 
         <div className="grid grid-cols-2 gap-2">
-          <input
+           <input
             type="text"
-            placeholder="Lulus MHM (Tahun/Ket)"
+            placeholder="Tahun Masuk"
             value={lulusMhm}
             onChange={(e) => setLulusMhm(e.target.value)}
             className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
