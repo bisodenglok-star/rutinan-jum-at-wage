@@ -614,10 +614,7 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
+   
 function TabPersonalia({ personalia }: { personalia: any[] }) {
   const [cari, setCari] = useState("");
 
