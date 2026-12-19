@@ -12,6 +12,7 @@ export default defineSchema({
     maqro_fathul_qorib: v.string(),
     is_aktif: v.boolean(),
     acara_berlangsung: v.optional(v.number()),
+    acara_skip: v.optional(v.array(v.number())),
   }),
 
   personalia: defineTable({
