@@ -238,8 +238,8 @@ export default function App() {
       }
     }
   }
-  const efektifHadirIds = Array.from(efektifHadirSet);
-  const anggotaHadirAktif = personalia.filter((p: any) => efektifHadirIds.includes(p._id));
+  const anggotaHadirAktif = personalia.filter((p: any) => efektifHadirSet.has(p._id));
+  const efektifHadirIds = anggotaHadirAktif.map((p: any) => p._id);
 
   return (
     <div className="min-h-screen bg-stone-100 pb-24 max-w-2xl mx-auto shadow-sm">
