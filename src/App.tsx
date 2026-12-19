@@ -801,8 +801,7 @@ function TabAdmin({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [errorLogin, setErrorLogin] = useState("");
-  const [subTab, setSubTab] = useState<"absen" | "jadwal" | "anggota">("absen");
-
+  const [subTab, setSubTab] = useState<"absen" | "jadwal" | "anggota" | "acara">("absen");
   const cekLogin = useMutation(api.rutinan.cekLoginAdmin);
   const updateRundownMutation = useMutation(api.rutinan.updateRundownAcara);
   const toggleSkipAcaraMutation = useMutation(api.rutinan.toggleSkipAcara);
@@ -874,135 +873,38 @@ function TabAdmin({
           <LogOut className="w-3.5 h-3.5" /> Keluar
         </button>
       </div>
-           {/* KONTROL LIVE RANGKAIAN ACARA */}
-      {pertemuanAktif && (
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold text-stone-800">Kontrol Rangkaian Acara</h3>
-              <p className="text-[11px] text-stone-500">Tap sesi untuk LIVE, atau tap Skip jika dilewati</p>
-            </div>
-            {((pertemuanAktif.acara_berlangsung ?? 0) > 0 || (pertemuanAktif.acara_skip?.length ?? 0) > 0) && (
-              <button
-                type="button"
-                onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: 0 })}
-                className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-stone-100 text-stone-600 hover:bg-stone-200"
-              >
-                Reset
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            {DAFTAR_RUNDOWN.map((item) => {
-              const aktifTahap = pertemuanAktif.acara_berlangsung ?? 0;
-              const daftarSkip: number[] = pertemuanAktif.acara_skip ?? [];
-              const sedangBerlangsung = aktifTahap === item.no;
-              const isSkipped = daftarSkip.includes(item.no);
-              const sudahSelesai = !isSkipped && aktifTahap > item.no;
-
-              return (
-                <div
-                  key={item.no}
-                  className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all ${
-                    isSkipped
-                      ? "bg-amber-50/70 border-amber-200 text-stone-500"
-                      : sedangBerlangsung
-                      ? "bg-emerald-700 border-emerald-700 text-white shadow-sm"
-                      : sudahSelesai
-                      ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
-                      : "bg-stone-50 border-stone-200 text-stone-700"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: item.no })}
-                    className="flex-1 flex items-center justify-between gap-2 py-0.5 text-left"
-                  >
-                    <span className={`text-xs font-semibold ${isSkipped ? "line-through text-stone-400" : ""}`}>
-                      {item.no}. {item.judul}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                        isSkipped
-                          ? "bg-amber-200 text-amber-900"
-                          : sedangBerlangsung
-                          ? "bg-amber-300 text-stone-900"
-                          : sudahSelesai
-                          ? "bg-emerald-200 text-emerald-900"
-                          : "bg-stone-200 text-stone-600"
-                      }`}
-                    >
-                      {isSkipped ? "Dilewati" : sedangBerlangsung ? "● LIVE" : sudahSelesai ? "✓ Selesai" : "Pilih"}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => toggleSkipAcaraMutation({ id: pertemuanAktif._id, no_acara: item.no })}
-                    title={isSkipped ? "Batalkan Skip" : "Lewati Acara Ini"}
-                    className={`text-[10px] font-bold px-2 py-1 rounded-lg border shrink-0 transition-colors ${
-                      isSkipped
-                        ? "bg-amber-500 border-amber-500 text-white"
-                        : sedangBerlangsung
-                        ? "bg-emerald-800 border-emerald-600 text-emerald-100 hover:bg-emerald-900"
-                        : "bg-white border-stone-200 text-stone-500 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300"
-                    }`}
-                  >
-                    {isSkipped ? "Batal" : "Skip"}
-                  </button>
-                </div>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: 8 })}
-              className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all ${
-                (pertemuanAktif.acara_berlangsung ?? 0) >= 8
-                  ? "bg-stone-800 border-stone-800 text-white"
-                  : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
-              }`}
-            >
-              <span className="text-xs font-semibold">8. Acara Selesai</span>
-              <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  (pertemuanAktif.acara_berlangsung ?? 0) >= 8
-                    ? "bg-emerald-400 text-stone-900"
-                    : "bg-stone-200 text-stone-600"
-                }`}
-              >
-                {(pertemuanAktif.acara_berlangsung ?? 0) >= 8 ? "✓ Tutup" : "Selesai"}
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl border border-stone-200">
+               <div className="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200">
         <button
           onClick={() => setSubTab("absen")}
-          className={`py-2 text-xs font-semibold rounded-xl ${
-            subTab === "absen" ? "bg-emerald-800 text-white" : "text-stone-600"
+          className={`py-2 px-1 text-[11px] sm:text-xs font-semibold rounded-xl transition ${
+            subTab === "absen" ? "bg-emerald-800 text-white" : "text-stone-600 hover:bg-stone-50"
           }`}
         >
           Centang Hadir
         </button>
         <button
           onClick={() => setSubTab("jadwal")}
-          className={`py-2 text-xs font-semibold rounded-xl ${
-            subTab === "jadwal" ? "bg-emerald-800 text-white" : "text-stone-600"
+          className={`py-2 px-1 text-[11px] sm:text-xs font-semibold rounded-xl transition ${
+            subTab === "jadwal" ? "bg-emerald-800 text-white" : "text-stone-600 hover:bg-stone-50"
           }`}
         >
           Jadwal & Maqro'
         </button>
         <button
           onClick={() => setSubTab("anggota")}
-          className={`py-2 text-xs font-semibold rounded-xl ${
-            subTab === "anggota" ? "bg-emerald-800 text-white" : "text-stone-600"
+          className={`py-2 px-1 text-[11px] sm:text-xs font-semibold rounded-xl transition ${
+            subTab === "anggota" ? "bg-emerald-800 text-white" : "text-stone-600 hover:bg-stone-50"
           }`}
         >
           Personalia
+        </button>
+        <button
+          onClick={() => setSubTab("acara")}
+          className={`py-2 px-1 text-[11px] sm:text-xs font-semibold rounded-xl transition ${
+            subTab === "acara" ? "bg-emerald-800 text-white" : "text-stone-600 hover:bg-stone-50"
+          }`}
+        >
+          Kontrol Acara
         </button>
       </div>
 
@@ -1032,6 +934,113 @@ function TabAdmin({
     </div>
   );
 }
+      {subTab === "acara" &&
+        (pertemuanAktif ? (
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-stone-800">Kontrol Rangkaian Acara</h3>
+                <p className="text-[11px] text-stone-500">Tap sesi untuk LIVE, atau tap Skip jika dilewati</p>
+              </div>
+              {((pertemuanAktif.acara_berlangsung ?? 0) > 0 || (pertemuanAktif.acara_skip?.length ?? 0) > 0) && (
+                <button
+                  type="button"
+                  onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: 0 })}
+                  className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-stone-100 text-stone-600 hover:bg-stone-200"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {DAFTAR_RUNDOWN.map((item) => {
+                const aktifTahap = pertemuanAktif.acara_berlangsung ?? 0;
+                const daftarSkip: number[] = pertemuanAktif.acara_skip ?? [];
+                const sedangBerlangsung = aktifTahap === item.no;
+                const isSkipped = daftarSkip.includes(item.no);
+                const sudahSelesai = !isSkipped && aktifTahap > item.no;
+
+                return (
+                  <div
+                    key={item.no}
+                    className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all ${
+                      isSkipped
+                        ? "bg-amber-50/70 border-amber-200 text-stone-500"
+                        : sedangBerlangsung
+                        ? "bg-emerald-700 border-emerald-700 text-white shadow-sm"
+                        : sudahSelesai
+                        ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                        : "bg-stone-50 border-stone-200 text-stone-700"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: item.no })}
+                      className="flex-1 flex items-center justify-between gap-2 py-0.5 text-left"
+                    >
+                      <span className={`text-xs font-semibold ${isSkipped ? "line-through text-stone-400" : ""}`}>
+                        {item.no}. {item.judul}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                          isSkipped
+                            ? "bg-amber-200 text-amber-900"
+                            : sedangBerlangsung
+                            ? "bg-amber-300 text-stone-900"
+                            : sudahSelesai
+                            ? "bg-emerald-200 text-emerald-900"
+                            : "bg-stone-200 text-stone-600"
+                        }`}
+                      >
+                        {isSkipped ? "Dilewati" : sedangBerlangsung ? "● LIVE" : sudahSelesai ? "✓ Selesai" : "Pilih"}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleSkipAcaraMutation({ id: pertemuanAktif._id, no_acara: item.no })}
+                      className={`text-[10px] font-bold px-2 py-1 rounded-lg border shrink-0 transition-colors ${
+                        isSkipped
+                          ? "bg-amber-500 border-amber-500 text-white"
+                          : sedangBerlangsung
+                          ? "bg-emerald-800 border-emerald-600 text-emerald-100 hover:bg-emerald-900"
+                          : "bg-white border-stone-200 text-stone-500 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300"
+                      }`}
+                    >
+                      {isSkipped ? "Batal" : "Skip"}
+                    </button>
+                  </div>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: 8 })}
+                className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all ${
+                  (pertemuanAktif.acara_berlangsung ?? 0) >= 8
+                    ? "bg-stone-800 border-stone-800 text-white"
+                    : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
+                }`}
+              >
+                <span className="text-xs font-semibold">8. Acara Selesai</span>
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    (pertemuanAktif.acara_berlangsung ?? 0) >= 8
+                      ? "bg-emerald-400 text-stone-900"
+                      : "bg-stone-200 text-stone-600"
+                  }`}
+                >
+                  {(pertemuanAktif.acara_berlangsung ?? 0) >= 8 ? "✓ Tutup" : "Selesai"}
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl p-6 text-center text-xs text-stone-500 border border-stone-200">
+            Belum ada jadwal pertemuan aktif. Buat dulu di tab <b>Jadwal & Maqro'</b>.
+          </div>
+        ))}
 
 function AdminAbsensi({
   semuaPertemuan,
