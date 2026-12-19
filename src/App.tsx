@@ -1492,6 +1492,7 @@ function AdminPersonalia({ personalia }: { personalia: any[] }) {
   const simpan = useMutation(api.rutinan.simpanPersonalia);
   const hapus = useMutation(api.rutinan.hapusPersonalia);
 
+  const [cari, setCari] = useState("");
   const [bukaForm, setBukaForm] = useState(false);
   const [editId, setEditId] = useState<Id<"personalia"> | undefined>(undefined);
   const [nama, setNama] = useState("");
@@ -1535,8 +1536,14 @@ function AdminPersonalia({ personalia }: { personalia: any[] }) {
     setBukaForm(true);
   };
 
+  const filtered = personalia.filter(
+    (p) =>
+      p.nama.toLowerCase().includes(cari.toLowerCase()) ||
+      p.alamat.toLowerCase().includes(cari.toLowerCase())
+  );
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <button
         type="button"
         onClick={() => {
@@ -1548,6 +1555,18 @@ function AdminPersonalia({ personalia }: { personalia: any[] }) {
         <Plus className="w-4 h-4" />
         <span>Tambah Personalia Baru</span>
       </button>
+
+      {/* KOTAK PENCARIAN PERSONALIA ADMIN */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
+        <input
+          type="text"
+          placeholder="Cari nama atau alamat alumni..."
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-emerald-600"
+        />
+      </div>
 
       {/* FORM MENGAMBANG (MODAL POPUP) UNTUK TAMBAH & EDIT */}
       {bukaForm && (
@@ -1652,7 +1671,7 @@ function AdminPersonalia({ personalia }: { personalia: any[] }) {
       )}
 
       <div className="space-y-2">
-        {personalia.map((p) => {
+        {filtered.map((p) => {
           const sedangKonfirmasiHapus = konfirmasiHapusId === p._id;
           return (
             <div
