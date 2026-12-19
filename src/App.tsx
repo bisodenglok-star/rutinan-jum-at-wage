@@ -47,6 +47,15 @@ type PendingAbsen = {
   pertemuan_id: Id<"pertemuan">;
   personalia_id: Id<"personalia">;
 };
+const DAFTAR_RUNDOWN = [
+  { no: 1, judul: "Mulai Acara" },
+  { no: 2, judul: "Syawir Fathul Qorib" },
+  { no: 3, judul: "Tahlil" },
+  { no: 4, judul: "Pengajian Inti (Al-Hujaj Al-Qath'iyyah)" },
+  { no: 5, judul: "Doa" },
+  { no: 6, judul: "Pengumuman" },
+  { no: 7, judul: "Ramah Tamah" },
+];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>("utama");
@@ -104,6 +113,7 @@ export default function App() {
 
   const serverData = useQuery(api.rutinan.getDataUtama);
   const toggleHadirMutation = useMutation(api.rutinan.toggleKehadiran);
+  const updateRundownMutation = useMutation(api.rutinan.updateRundownAcara);
 
   // Simpan cache data terbaru ke localStorage setiap kali online & menerima data
   useEffect(() => {
@@ -511,6 +521,95 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
     </div>
   );
 }
+      {/* KARTU RANGKAIAN ACARA LIVE (PUBLIK) */}
+      {pertemuanAktif && (
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-stone-800">Rangkaian Acara</h3>
+            {(() => {
+              const tahap = pertemuanAktif.acara_berlangsung ?? 0;
+              if (tahap === 0) {
+                return (
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600">
+                    Belum Dimulai
+                  </span>
+                );
+              }
+              if (tahap >= 8) {
+                return (
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    Acara Selesai
+                  </span>
+                );
+              }
+              return (
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 animate-pulse">
+                  ● Sedang Berlangsung
+                </span>
+              );
+            })()}
+          </div>
+
+          <div className="space-y-2">
+            {DAFTAR_RUNDOWN.map((item) => {
+              const aktifTahap = pertemuanAktif.acara_berlangsung ?? 0;
+              const sedangBerlangsung = aktifTahap === item.no;
+              const sudahSelesai = aktifTahap > item.no;
+
+              return (
+                <div
+                  key={item.no}
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all ${
+                    sedangBerlangsung
+                      ? "bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500/30"
+                      : sudahSelesai
+                      ? "bg-stone-50/70 border-stone-200 opacity-75"
+                      : "bg-white border-stone-200"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                        sedangBerlangsung
+                          ? "bg-emerald-700 text-white"
+                          : sudahSelesai
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-stone-100 text-stone-600"
+                      }`}
+                    >
+                      {sudahSelesai ? "✓" : item.no}
+                    </span>
+                    <span
+                      className={`text-xs font-semibold ${
+                        sedangBerlangsung
+                          ? "text-emerald-950 font-bold"
+                          : sudahSelesai
+                          ? "text-stone-500 line-through"
+                          : "text-stone-800"
+                      }`}
+                    >
+                      {item.judul}
+                    </span>
+                  </div>
+
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                      sedangBerlangsung
+                        ? "bg-emerald-700 text-white"
+                        : sudahSelesai
+                        ? "bg-stone-200 text-stone-600"
+                        : "bg-stone-100 text-stone-500"
+                    }`}
+                  >
+                    {sedangBerlangsung ? "Berlangsung" : sudahSelesai ? "Selesai" : "Berikutnya"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
 function TabPersonalia({ personalia }: { personalia: any[] }) {
   const [cari, setCari] = useState("");
 
@@ -766,6 +865,85 @@ function TabAdmin({
           <LogOut className="w-3.5 h-3.5" /> Keluar
         </button>
       </div>
+      {/* KONTROL LIVE RANGKAIAN ACARA */}
+      {pertemuanAktif && (
+        <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-stone-800">Kontrol Rangkaian Acara</h3>
+              <p className="text-[11px] text-stone-500">Tap sesi yang sedang berlangsung (tampil live di HP jamaah)</p>
+            </div>
+            {(pertemuanAktif.acara_berlangsung ?? 0) > 0 && (
+              <button
+                type="button"
+                onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: 0 })}
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-stone-100 text-stone-600 hover:bg-stone-200"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {DAFTAR_RUNDOWN.map((item) => {
+              const aktifTahap = pertemuanAktif.acara_berlangsung ?? 0;
+              const sedangBerlangsung = aktifTahap === item.no;
+              const sudahSelesai = aktifTahap > item.no;
+
+              return (
+                <button
+                  key={item.no}
+                  type="button"
+                  onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: item.no })}
+                  className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all ${
+                    sedangBerlangsung
+                      ? "bg-emerald-700 border-emerald-700 text-white shadow-sm"
+                      : sudahSelesai
+                      ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                      : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
+                  }`}
+                >
+                  <span className="text-xs font-semibold">
+                    {item.no}. {item.judul}
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      sedangBerlangsung
+                        ? "bg-amber-300 text-stone-900"
+                        : sudahSelesai
+                        ? "bg-emerald-200 text-emerald-900"
+                        : "bg-stone-200 text-stone-600"
+                    }`}
+                  >
+                    {sedangBerlangsung ? "● LIVE" : sudahSelesai ? "✓ Selesai" : "Pilih"}
+                  </span>
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: 8 })}
+              className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all ${
+                (pertemuanAktif.acara_berlangsung ?? 0) >= 8
+                  ? "bg-stone-800 border-stone-800 text-white"
+                  : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
+              }`}
+            >
+              <span className="text-xs font-semibold">8. Acara Selesai</span>
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  (pertemuanAktif.acara_berlangsung ?? 0) >= 8
+                    ? "bg-emerald-400 text-stone-900"
+                    : "bg-stone-200 text-stone-600"
+                }`}
+              >
+                {(pertemuanAktif.acara_berlangsung ?? 0) >= 8 ? "✓ Tutup" : "Selesai"}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl border border-stone-200">
         <button
