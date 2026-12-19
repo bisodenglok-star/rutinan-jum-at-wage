@@ -399,6 +399,9 @@ function NavBtn({
   );
 }
 function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: any[] }) {
+    const [bukaMaqro, setBukaMaqro] = useState(true);
+  const [bukaRundown, setBukaRundown] = useState(true);
+  const [bukaHadir, setBukaHadir] = useState(false);
   if (!pertemuan) {
     return (
       <div className="bg-white rounded-2xl p-6 text-center shadow-sm border border-stone-200">
@@ -452,75 +455,62 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
         </div>
       </div>
 
+           {/* KARTU MAQRO' (BISA DILIPAT v) */}
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
-        <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
-          <BookOpen className="w-4 h-4 text-emerald-600" />
-          <span>Maqro' yang Akan Dibaca (Mulai Bacaan)</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
-            <p className="text-[11px] font-semibold uppercase text-emerald-700">
-              1. Al-Hujaj Al-Qath'iyyah
-            </p>
-            <p
-              dir="auto"
-              className="text-base font-bold text-stone-900 mt-1.5 leading-relaxed"
-            >
-              {pertemuan.maqro_hujaj || "-"}
-            </p>
-          </div>
-
-          <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3">
-            <p className="text-[11px] font-semibold uppercase text-amber-800">
-              2. Fathul Qorib
-            </p>
-            <p
-              dir="auto"
-              className="text-base font-bold text-stone-900 mt-1.5 leading-relaxed"
-            >
-              {pertemuan.maqro_fathul_qorib || "-"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
-        <div className="flex items-center justify-between mb-3">
+        <button
+          type="button"
+          onClick={() => setBukaMaqro(!bukaMaqro)}
+          className="w-full flex items-center justify-between text-left"
+        >
           <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Sudah Hadir di Lokasi</span>
+            <BookOpen className="w-4 h-4 text-emerald-600" />
+            <span>Maqro' yang Akan Dibaca (Mulai Bacaan)</span>
           </div>
-          <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
-            {anggotaHadir.length} Orang
-          </span>
-        </div>
+          {bukaMaqro ? (
+            <ChevronUp className="w-4 h-4 text-stone-500 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-stone-500 shrink-0" />
+          )}
+        </button>
 
-        {anggotaHadir.length === 0 ? (
-          <p className="text-xs text-stone-500 text-center py-4 bg-stone-50 rounded-xl">
-            Belum ada yang dicentang hadir pada pertemuan ini.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {anggotaHadir.map((orang, idx) => (
-              <div
-                key={orang._id}
-                className="flex items-center justify-between bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/80"
+        {bukaMaqro && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+              <p className="text-[11px] font-semibold uppercase text-emerald-700">
+                1. Al-Hujaj Al-Qath'iyyah
+              </p>
+              <p
+                dir="auto"
+                className="text-base font-bold text-stone-900 mt-1.5 leading-relaxed"
               >
-                <span className="text-xs font-semibold text-stone-800">
-                  {idx + 1}. {orang.nama}
-                </span>
-                <span className="text-[11px] text-stone-500">{orang.alamat}</span>
-              </div>
-            ))}
+                {pertemuan.maqro_hujaj || "-"}
+              </p>
+            </div>
+
+            <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+              <p className="text-[11px] font-semibold uppercase text-amber-800">
+                2. Fathul Qorib
+              </p>
+              <p
+                dir="auto"
+                className="text-base font-bold text-stone-900 mt-1.5 leading-relaxed"
+              >
+                {pertemuan.maqro_fathul_qorib || "-"}
+              </p>
+            </div>
           </div>
         )}
       </div>
-             {/* KARTU RANGKAIAN ACARA LIVE (PUBLIK) */}
-      {pertemuan && (
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-stone-800">Rangkaian Acara</h3>
+
+            {/* KARTU RANGKAIAN ACARA LIVE (DI ATAS DAFTAR HADIR + BISA DILIPAT v) */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
+        <button
+          type="button"
+          onClick={() => setBukaRundown(!bukaRundown)}
+          className="w-full flex items-center justify-between text-left gap-2"
+        >
+          <h3 className="text-sm font-bold text-stone-800">Rangkaian Acara</h3>
+          <div className="flex items-center gap-2 shrink-0">
             {(() => {
               const tahap = pertemuan.acara_berlangsung ?? 0;
               if (tahap === 0) {
@@ -543,9 +533,16 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
                 </span>
               );
             })()}
+            {bukaRundown ? (
+              <ChevronUp className="w-4 h-4 text-stone-500" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-stone-500" />
+            )}
           </div>
+        </button>
 
-          <div className="space-y-2">
+        {bukaRundown && (
+          <div className="space-y-2 pt-1">
             {DAFTAR_RUNDOWN.map((item) => {
               const aktifTahap = pertemuan.acara_berlangsung ?? 0;
               const daftarSkip: number[] = pertemuan.acara_skip ?? [];
@@ -612,9 +609,57 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
               );
             })}
           </div>
-        </div>
-      )}
-       </div>
+        )}
+      </div>
+
+      {/* KARTU SUDAH HADIR DI LOKASI (DEFAULT TERTUTUP + BISA DIBUKA v) */}
+      <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <button
+          type="button"
+          onClick={() => setBukaHadir(!bukaHadir)}
+          className="w-full flex items-center justify-between text-left"
+        >
+          <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span>Sudah Hadir di Lokasi</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
+              {anggotaHadir.length} Orang
+            </span>
+            {bukaHadir ? (
+              <ChevronUp className="w-4 h-4 text-stone-500" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-stone-500" />
+            )}
+          </div>
+        </button>
+
+        {bukaHadir && (
+          <div className="mt-3">
+            {anggotaHadir.length === 0 ? (
+              <p className="text-xs text-stone-500 text-center py-4 bg-stone-50 rounded-xl">
+                Belum ada yang dicentang hadir pada pertemuan ini.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {anggotaHadir.map((orang, idx) => (
+                  <div
+                    key={orang._id}
+                    className="flex items-center justify-between bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/80"
+                  >
+                    <span className="text-xs font-semibold text-stone-800">
+                      {idx + 1}. {orang.nama}
+                    </span>
+                    <span className="text-[11px] text-stone-500">{orang.alamat}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
