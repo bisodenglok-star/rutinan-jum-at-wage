@@ -1491,39 +1491,15 @@ const DATA_AWAL_ALUMNI = [
 function AdminPersonalia({ personalia }: { personalia: any[] }) {
   const simpan = useMutation(api.rutinan.simpanPersonalia);
   const hapus = useMutation(api.rutinan.hapusPersonalia);
- const [sedangImport, setSedangImport] = useState(false);
 
-const handleImportSemua = async () => {
-  if (!confirm("Masukkan semua 62 nama alumni dari daftar ke database?")) return;
-  setSedangImport(true);
-  try {
-    const namaAda = new Set(personalia.map((p) => p.nama.toLowerCase().trim()));
-    let masuk = 0;
-    for (const item of DATA_AWAL_ALUMNI) {
-      if (!namaAda.has(item.nama.toLowerCase().trim())) {
-        await simpan({
-          nama: item.nama,
-          alamat: item.alamat,
-          lulus_mhm: "",
-          tahun_pulang: "",
-          no_wa: "",
-        });
-        masuk++;
-      }
-    }
-    alert(`Selesai! Berhasil menambahkan ${masuk} data alumni.`);
-  } catch (err) {
-    alert("Gagal mengimpor, cek koneksi internet lalu coba lagi.");
-  } finally {
-    setSedangImport(false);
-  }
-};
+  const [bukaForm, setBukaForm] = useState(false);
   const [editId, setEditId] = useState<Id<"personalia"> | undefined>(undefined);
   const [nama, setNama] = useState("");
   const [alamat, setAlamat] = useState("");
   const [lulusMhm, setLulusMhm] = useState("");
   const [tahunPulang, setTahunPulang] = useState("");
   const [noWa, setNoWa] = useState("");
+  const [konfirmasiHapusId, setKonfirmasiHapusId] = useState<Id<"personalia"> | null>(null);
 
   const resetForm = () => {
     setEditId(undefined);
@@ -1532,6 +1508,7 @@ const handleImportSemua = async () => {
     setLulusMhm("");
     setTahunPulang("");
     setNoWa("");
+    setBukaForm(false);
   };
 
   const handleSimpan = async (e: React.FormEvent) => {
@@ -1554,117 +1531,190 @@ const handleImportSemua = async () => {
     setLulusMhm(p.lulus_mhm);
     setTahunPulang(p.tahun_pulang);
     setNoWa(p.no_wa);
+    setKonfirmasiHapusId(null);
+    setBukaForm(true);
   };
 
   return (
     <div className="space-y-4">
-      <form
-        onSubmit={handleSimpan}
-        className="bg-white p-4 rounded-2xl shadow-sm border border-stone-200 space-y-3"
+      <button
+        type="button"
+        onClick={() => {
+          resetForm();
+          setBukaForm(true);
+        }}
+        className="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-semibold py-2.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-sm transition"
       >
-               <div className="flex items-center justify-between gap-2">
-          <h3 className="font-bold text-sm text-emerald-900">
-            {editId ? "Edit Data Alumni" : "Tambah Personalia Baru"}
-          </h3>
-          <button
-            type="button"
-            disabled={sedangImport}
-            onClick={handleImportSemua}
-            className="text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-2.5 py-1.5 rounded-lg border border-amber-300"
+        <Plus className="w-4 h-4" />
+        <span>Tambah Personalia Baru</span>
+      </button>
+
+      {/* FORM MENGAMBANG (MODAL POPUP) UNTUK TAMBAH & EDIT */}
+      {bukaForm && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          onClick={resetForm}
+        >
+          <form
+            onSubmit={handleSimpan}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white p-5 rounded-2xl shadow-2xl border border-emerald-200 space-y-3"
           >
-            {sedangImport ? "Mengimpor..." : "+ Import 62 Alumni"}
-          </button>
+            <div className="flex items-center justify-between gap-2 pb-1 border-b border-stone-100">
+              <h3 className="font-bold text-base text-emerald-900">
+                {editId ? "Edit Data Alumni" : "Tambah Personalia Baru"}
+              </h3>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="text-xs bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold px-2.5 py-1 rounded-lg"
+              >
+                Tutup
+              </button>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-stone-600">Nama Lengkap</label>
+              <input
+                type="text"
+                required
+                placeholder="Nama Lengkap"
+                value={nama}
+                onChange={(e) => setNama(e.target.value)}
+                className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-stone-600">Alamat</label>
+              <input
+                type="text"
+                required
+                placeholder="Alamat (Desa / Kecamatan)"
+                value={alamat}
+                onChange={(e) => setAlamat(e.target.value)}
+                className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-semibold text-stone-600">Tahun Masuk</label>
+                <input
+                  type="text"
+                  placeholder="cth. 2008"
+                  value={lulusMhm}
+                  onChange={(e) => setLulusMhm(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-stone-600">Tahun Pulang</label>
+                <input
+                  type="text"
+                  placeholder="cth. 2018"
+                  value={tahunPulang}
+                  onChange={(e) => setTahunPulang(e.target.value)}
+                  className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-stone-600">No. WhatsApp</label>
+              <input
+                type="tel"
+                placeholder="08..."
+                value={noWa}
+                onChange={(e) => setNoWa(e.target.value)}
+                className="w-full mt-1 px-3 py-2 text-sm border border-stone-300 rounded-xl"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="submit"
+                className="flex-1 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{editId ? "Simpan Perubahan" : "Simpan"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="px-4 py-2.5 bg-stone-200 text-stone-700 rounded-xl text-sm font-semibold"
+              >
+                Batal
+              </button>
+            </div>
+          </form>
         </div>
-
-        <input
-          type="text"
-          required
-          placeholder="Nama Lengkap"
-          value={nama}
-          onChange={(e) => setNama(e.target.value)}
-          className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
-        />
-        <input
-          type="text"
-          required
-          placeholder="Alamat (Desa / Kecamatan)"
-          value={alamat}
-          onChange={(e) => setAlamat(e.target.value)}
-          className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
-        />
-
-        <div className="grid grid-cols-2 gap-2">
-           <input
-            type="text"
-            placeholder="Tahun Masuk"
-            value={lulusMhm}
-            onChange={(e) => setLulusMhm(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
-          />
-          <input
-            type="text"
-            placeholder="Tahun Pulang"
-            value={tahunPulang}
-            onChange={(e) => setTahunPulang(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
-          />
-        </div>
-
-        <input
-          type="tel"
-          placeholder="No. WhatsApp (08...)"
-          value={noWa}
-          onChange={(e) => setNoWa(e.target.value)}
-          className="w-full px-3 py-2 text-sm border border-stone-300 rounded-xl"
-        />
-
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            className="flex-1 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold py-2 rounded-xl text-sm flex items-center justify-center gap-1.5"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{editId ? "Simpan Perubahan" : "Tambah"}</span>
-          </button>
-          {editId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="px-4 py-2 bg-stone-200 text-stone-700 rounded-xl text-sm font-semibold"
-            >
-              Batal
-            </button>
-          )}
-        </div>
-      </form>
+      )}
 
       <div className="space-y-2">
-        {personalia.map((p) => (
-          <div
-            key={p._id}
-            className="bg-white p-3 rounded-xl border border-stone-200 flex items-center justify-between gap-2"
-          >
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-stone-800 truncate">{p.nama}</p>
-              <p className="text-xs text-stone-500 truncate">{p.alamat}</p>
+        {personalia.map((p) => {
+          const sedangKonfirmasiHapus = konfirmasiHapusId === p._id;
+          return (
+            <div
+              key={p._id}
+              className="bg-white p-3 rounded-xl border border-stone-200 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-stone-800 truncate">{p.nama}</p>
+                  <p className="text-xs text-stone-500 truncate">{p.alamat}</p>
+                </div>
+                <div className="flex gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => mulaiEdit(p)}
+                    className="p-2 bg-amber-50 text-amber-700 rounded-lg border border-amber-200"
+                    title="Edit"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKonfirmasiHapusId(sedangKonfirmasiHapus ? null : p._id)}
+                    className="p-2 bg-rose-50 text-rose-700 rounded-lg border border-rose-200"
+                    title="Hapus"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {sedangKonfirmasiHapus && (
+                <div className="flex items-center justify-between gap-2 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg">
+                  <span className="text-xs font-semibold text-rose-900">
+                    Yakin hapus data ini?
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await hapus({ id: p._id });
+                        setKonfirmasiHapusId(null);
+                      }}
+                      className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-md"
+                    >
+                      Ya
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKonfirmasiHapusId(null)}
+                      className="px-2.5 py-1 bg-white border border-stone-300 text-stone-700 text-xs font-semibold rounded-md"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="flex gap-1.5 shrink-0">
-              <button
-                onClick={() => mulaiEdit(p)}
-                className="p-2 bg-amber-50 text-amber-700 rounded-lg border border-amber-200"
-              >
-                <Edit3 className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => hapus({ id: p._id })}
-                className="p-2 bg-rose-50 text-rose-700 rounded-lg border border-rose-200"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
 }
+
