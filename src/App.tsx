@@ -516,13 +516,13 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
           </div>
         )}
       </div>
-        {/* KARTU RANGKAIAN ACARA LIVE (PUBLIK) */}
-            {pertemuan && (
+             {/* KARTU RANGKAIAN ACARA LIVE (PUBLIK) */}
+      {pertemuan && (
         <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-stone-800">Rangkaian Acara</h3>
             {(() => {
-                              const tahap = pertemuan.acara_berlangsung ?? 0;
+              const tahap = pertemuan.acara_berlangsung ?? 0;
               if (tahap === 0) {
                 return (
                   <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600">
@@ -547,15 +547,19 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
 
           <div className="space-y-2">
             {DAFTAR_RUNDOWN.map((item) => {
-                           const aktifTahap = pertemuan.acara_berlangsung ?? 0;
+              const aktifTahap = pertemuan.acara_berlangsung ?? 0;
+              const daftarSkip: number[] = pertemuan.acara_skip ?? [];
               const sedangBerlangsung = aktifTahap === item.no;
-              const sudahSelesai = aktifTahap > item.no;
+              const isSkipped = daftarSkip.includes(item.no);
+              const sudahSelesai = !isSkipped && aktifTahap > item.no;
 
               return (
                 <div
                   key={item.no}
                   className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition-all ${
-                    sedangBerlangsung
+                    isSkipped
+                      ? "bg-stone-50/50 border-stone-200/80 opacity-60"
+                      : sedangBerlangsung
                       ? "bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500/30"
                       : sudahSelesai
                       ? "bg-stone-50/70 border-stone-200 opacity-75"
@@ -565,18 +569,22 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
                   <div className="flex items-center gap-2.5">
                     <span
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                        sedangBerlangsung
+                        isSkipped
+                          ? "bg-amber-100 text-amber-800"
+                          : sedangBerlangsung
                           ? "bg-emerald-700 text-white"
                           : sudahSelesai
                           ? "bg-emerald-100 text-emerald-800"
                           : "bg-stone-100 text-stone-600"
                       }`}
                     >
-                      {sudahSelesai ? "✓" : item.no}
+                      {isSkipped ? "—" : sudahSelesai ? "✓" : item.no}
                     </span>
                     <span
                       className={`text-xs font-semibold ${
-                        sedangBerlangsung
+                        isSkipped
+                          ? "text-stone-400 line-through"
+                          : sedangBerlangsung
                           ? "text-emerald-950 font-bold"
                           : sudahSelesai
                           ? "text-stone-500 line-through"
@@ -589,14 +597,16 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
 
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                      sedangBerlangsung
+                      isSkipped
+                        ? "bg-amber-100 text-amber-800"
+                        : sedangBerlangsung
                         ? "bg-emerald-700 text-white"
                         : sudahSelesai
                         ? "bg-stone-200 text-stone-600"
                         : "bg-stone-100 text-stone-500"
                     }`}
                   >
-                    {sedangBerlangsung ? "Berlangsung" : sudahSelesai ? "Selesai" : "Berikutnya"}
+                    {isSkipped ? "Dilewati" : sedangBerlangsung ? "Berlangsung" : sudahSelesai ? "Selesai" : "Berikutnya"}
                   </span>
                 </div>
               );
@@ -795,7 +805,7 @@ function TabAdmin({
 
   const cekLogin = useMutation(api.rutinan.cekLoginAdmin);
   const updateRundownMutation = useMutation(api.rutinan.updateRundownAcara);
-
+  const toggleSkipAcaraMutation = useMutation(api.rutinan.toggleSkipAcara);
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorLogin("");
@@ -864,15 +874,15 @@ function TabAdmin({
           <LogOut className="w-3.5 h-3.5" /> Keluar
         </button>
       </div>
-      {/* KONTROL LIVE RANGKAIAN ACARA */}
+           {/* KONTROL LIVE RANGKAIAN ACARA */}
       {pertemuanAktif && (
         <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-stone-800">Kontrol Rangkaian Acara</h3>
-              <p className="text-[11px] text-stone-500">Tap sesi yang sedang berlangsung (tampil live di HP jamaah)</p>
+              <p className="text-[11px] text-stone-500">Tap sesi untuk LIVE, atau tap Skip jika dilewati</p>
             </div>
-            {(pertemuanAktif.acara_berlangsung ?? 0) > 0 && (
+            {((pertemuanAktif.acara_berlangsung ?? 0) > 0 || (pertemuanAktif.acara_skip?.length ?? 0) > 0) && (
               <button
                 type="button"
                 onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: 0 })}
@@ -886,37 +896,62 @@ function TabAdmin({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {DAFTAR_RUNDOWN.map((item) => {
               const aktifTahap = pertemuanAktif.acara_berlangsung ?? 0;
+              const daftarSkip: number[] = pertemuanAktif.acara_skip ?? [];
               const sedangBerlangsung = aktifTahap === item.no;
-              const sudahSelesai = aktifTahap > item.no;
+              const isSkipped = daftarSkip.includes(item.no);
+              const sudahSelesai = !isSkipped && aktifTahap > item.no;
 
               return (
-                <button
+                <div
                   key={item.no}
-                  type="button"
-                  onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: item.no })}
-                  className={`flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all ${
-                    sedangBerlangsung
+                  className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all ${
+                    isSkipped
+                      ? "bg-amber-50/70 border-amber-200 text-stone-500"
+                      : sedangBerlangsung
                       ? "bg-emerald-700 border-emerald-700 text-white shadow-sm"
                       : sudahSelesai
                       ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
-                      : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
+                      : "bg-stone-50 border-stone-200 text-stone-700"
                   }`}
                 >
-                  <span className="text-xs font-semibold">
-                    {item.no}. {item.judul}
-                  </span>
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      sedangBerlangsung
-                        ? "bg-amber-300 text-stone-900"
-                        : sudahSelesai
-                        ? "bg-emerald-200 text-emerald-900"
-                        : "bg-stone-200 text-stone-600"
+                  <button
+                    type="button"
+                    onClick={() => updateRundownMutation({ id: pertemuanAktif._id, tahap: item.no })}
+                    className="flex-1 flex items-center justify-between gap-2 py-0.5 text-left"
+                  >
+                    <span className={`text-xs font-semibold ${isSkipped ? "line-through text-stone-400" : ""}`}>
+                      {item.no}. {item.judul}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                        isSkipped
+                          ? "bg-amber-200 text-amber-900"
+                          : sedangBerlangsung
+                          ? "bg-amber-300 text-stone-900"
+                          : sudahSelesai
+                          ? "bg-emerald-200 text-emerald-900"
+                          : "bg-stone-200 text-stone-600"
+                      }`}
+                    >
+                      {isSkipped ? "Dilewati" : sedangBerlangsung ? "● LIVE" : sudahSelesai ? "✓ Selesai" : "Pilih"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleSkipAcaraMutation({ id: pertemuanAktif._id, no_acara: item.no })}
+                    title={isSkipped ? "Batalkan Skip" : "Lewati Acara Ini"}
+                    className={`text-[10px] font-bold px-2 py-1 rounded-lg border shrink-0 transition-colors ${
+                      isSkipped
+                        ? "bg-amber-500 border-amber-500 text-white"
+                        : sedangBerlangsung
+                        ? "bg-emerald-800 border-emerald-600 text-emerald-100 hover:bg-emerald-900"
+                        : "bg-white border-stone-200 text-stone-500 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300"
                     }`}
                   >
-                    {sedangBerlangsung ? "● LIVE" : sudahSelesai ? "✓ Selesai" : "Pilih"}
-                  </span>
-                </button>
+                    {isSkipped ? "Batal" : "Skip"}
+                  </button>
+                </div>
               );
             })}
 
