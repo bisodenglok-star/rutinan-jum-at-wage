@@ -113,9 +113,7 @@ export default function App() {
 
   const serverData = useQuery(api.rutinan.getDataUtama);
   const toggleHadirMutation = useMutation(api.rutinan.toggleKehadiran);
-  const updateRundownMutation = useMutation(api.rutinan.updateRundownAcara);
-
-  // Simpan cache data terbaru ke localStorage setiap kali online & menerima data
+    // Simpan cache data terbaru ke localStorage setiap kali online & menerima data
   useEffect(() => {
     if (serverData !== undefined) {
       setCachedData(serverData);
