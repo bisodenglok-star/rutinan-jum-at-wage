@@ -204,6 +204,12 @@ export const simpanPersonalia = mutation({
 export const hapusPersonalia = mutation({
   args: { id: v.id("personalia") },
   handler: async (ctx, args) => {
+    const semuaAbsen = await ctx.db.query("kehadiran").collect();
+    for (const a of semuaAbsen) {
+      if (a.personalia_id === args.id) {
+        await ctx.db.delete(a._id);
+      }
+    }
     await ctx.db.delete(args.id);
   },
 });
