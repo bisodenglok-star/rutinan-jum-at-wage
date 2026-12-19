@@ -1033,11 +1033,7 @@ function TabAdmin({
               </button>
             </div>
           </div>
-        ) : (
-          <div className="bg-white rounded-2xl p-6 text-center text-xs text-stone-500 border border-stone-200">
-            Belum ada jadwal pertemuan aktif. Buat dulu di tab <b>Jadwal & Maqro'</b>.
-          </div>
-        ))}
+      
         ) : (
           <div className="bg-white rounded-2xl p-6 text-center text-xs text-stone-500 border border-stone-200">
             Belum ada jadwal pertemuan aktif. Buat dulu di tab <b>Jadwal & Maqro'</b>.
