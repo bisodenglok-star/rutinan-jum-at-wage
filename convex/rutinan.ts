@@ -83,10 +83,21 @@ export const simpanPertemuan = mutation({
           if (p.is_aktif) await ctx.db.patch(p._id, { is_aktif: false });
         }
       }
-      return await ctx.db.insert("pertemuan", { ...data, is_aktif: true });
+      return await ctx.db.insert("pertemuan", { ...data, is_aktif: true, acara_berlangsung: 0 });
     }
   },
 });
+
+export const updateRundownAcara = mutation({
+  args: {
+    id: v.id("pertemuan"),
+    tahap: v.number(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.id, { acara_berlangsung: args.tahap });
+  },
+});
+
 export const hapusPertemuan = mutation({
   args: { id: v.id("pertemuan") },
   handler: async (ctx, args) => {
