@@ -518,16 +518,13 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
           </div>
         )}
       </div>
-    </div>
-  );
-}
-      {/* KARTU RANGKAIAN ACARA LIVE (PUBLIK) */}
-      {pertemuanAktif && (
+        {/* KARTU RANGKAIAN ACARA LIVE (PUBLIK) */}
+            {pertemuan && (
         <div className="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-stone-800">Rangkaian Acara</h3>
             {(() => {
-              const tahap = pertemuanAktif.acara_berlangsung ?? 0;
+                              const tahap = pertemuan.acara_berlangsung ?? 0;
               if (tahap === 0) {
                 return (
                   <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600">
@@ -552,7 +549,7 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
 
           <div className="space-y-2">
             {DAFTAR_RUNDOWN.map((item) => {
-              const aktifTahap = pertemuanAktif.acara_berlangsung ?? 0;
+                           const aktifTahap = pertemuan.acara_berlangsung ?? 0;
               const sedangBerlangsung = aktifTahap === item.no;
               const sudahSelesai = aktifTahap > item.no;
 
@@ -609,6 +606,9 @@ function TabUtama({ pertemuan, anggotaHadir }: { pertemuan: any; anggotaHadir: a
           </div>
         </div>
       )}
+    </div>
+  );
+}
 
 function TabPersonalia({ personalia }: { personalia: any[] }) {
   const [cari, setCari] = useState("");
@@ -796,6 +796,7 @@ function TabAdmin({
   const [subTab, setSubTab] = useState<"absen" | "jadwal" | "anggota">("absen");
 
   const cekLogin = useMutation(api.rutinan.cekLoginAdmin);
+  const updateRundownMutation = useMutation(api.rutinan.updateRundownAcara);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
